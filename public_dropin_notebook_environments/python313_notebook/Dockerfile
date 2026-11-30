@@ -50,13 +50,14 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 USER root
 # libcrypto3: Go FIPS binaries (e.g. drgithelper) dlopen OpenSSL 3, while the base image now ships only OpenSSL 4
 # jq: JSON handling in deploy scripts; tmux: terminal sessions that survive a dropped connection, not a pod restart
+# libexpat1: comes from the base image; the floor (CVE-2026-124317, CVE-2026-128241) makes apk upgrade it
 RUN echo "[Python${PYTHON_VERSION}] ${CACHE_BUSTER}" && \
   apk update && apk add --no-cache gcc libgc++ libstdc++ glibc-dev libffi-dev graphviz \
   openblas git openssh-server busybox coreutils gzip zip unzip wget curl jq tmux \
   openjdk-11 vim nano procps tzdata poppler-utils nodejs npm \
   "pulumi>=3.256.0-r3" pulumi-language-python pulumi-language-yaml pulumi-language-go pulumi-language-nodejs \
   gh uv "task>=3.53.1-r4" bash-completion xdg-utils \
-  libcrypto3 \
+  libcrypto3 "libexpat1>=2.11.0-r0" \
   && rm -f /etc/ssh/ssh_host_* \
   && rm -rf /var/cache/apk/ \
   && ln -sfn /usr/lib/jvm/java-11-openjdk /usr/lib/jvm/default-jvm # Exposing the JDK via the conventional default-jvm symlink
