@@ -30,27 +30,27 @@ ARG VENV_PATH
 USER root
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-# Refresh the index, then explicitly upgrade packages that arrive pre-installed in the base
-# image. The `apk add` below cannot fix those: apk treats an already-installed package as
-# satisfied and leaves the base image's version in place, so a rebuild alone never bumps them.
-#   curl: CVE-2026-3805, needs >= 8.19.0
-#   wget: needs >= 1.25.0-r15
-# openjdk-11 is installed by us rather than the base image, so the unpinned add already tracks
-# the newest build (>= 11.0.32-r0). It is listed here as well so that a future base image which
-# starts shipping a JDK cannot silently hold us on an old one.
+# A rebuild alone does not refresh packages that come pre-installed in the base image:
+# `apk add` treats an installed package as satisfied. `apk upgrade` with no arguments moves
+# every installed package to the newest build in the index.
 # hadolint ignore=DL3018,DL3059
 RUN apk update \
   && apk add --no-cache uv graphviz openblas openssh-server gzip zip unzip curl \
     openjdk-11 vim nano procps tzdata \
-  && apk upgrade --no-cache curl wget openjdk-11
-# task, pulumi and pulumi-language-python get minimum versions, not exact pins: apk installs
-# the newest build at or above the floor, and the build fails if the Chainguard repo our base
-# image is entitled to has no such build yet, rather than shipping a vulnerable one.
-#   pulumi, pulumi-language-python: >= 3.274.1-r1 (klauspost/compress CVE-2026-116591)
-#   task: >= 3.54.0-r8 (klauspost/compress CVE-2026-116591, go-getter CVE-2026-19585)
+  && apk upgrade --no-cache
+# Minimum versions, not exact pins: apk installs the newest build at or above the floor and
+# fails the build if the Chainguard repo has no such build yet, instead of shipping a
+# vulnerable one. A floor on an installed package also makes apk upgrade it.
+#   curl: >= 8.19.0 (CVE-2026-3805); wget: >= 1.25.0-r15
+#   pulumi, pulumi-language-python: >= 3.277.0-r0 (CVE-2026-19194)
+#   task: >= 3.54.0-r11 (Go stdlib CVE-2026-97054, otel/trace CVE-2026-128085)
+#   openjdk-11: >= 11.0.33.1-r0 (CVE-2026-114939 and others)
+#   glibc-2.44: >= 2.44-r25 (CVE-2026-100290, CVE-2026-115819)
+#   libexpat1: >= 2.11.0-r0 (CVE-2026-124317, CVE-2026-128241)
 # hadolint ignore=DL3018,DL3059
-RUN apk add --no-cache rust sqlite 'task>=3.54.0-r8' \
-    'pulumi>=3.274.1-r1' 'pulumi-language-python>=3.274.1-r1'
+RUN apk add --no-cache rust sqlite 'curl>=8.19.0' 'wget>=1.25.0-r15' 'task>=3.54.0-r11' \
+    'pulumi>=3.277.0-r0' 'pulumi-language-python>=3.277.0-r0' \
+    'openjdk-11>=11.0.33.1-r0' 'glibc-2.44>=2.44-r25' 'libexpat1>=2.11.0-r0'
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
