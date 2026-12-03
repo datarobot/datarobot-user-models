@@ -153,10 +153,11 @@ RUN for component_dir in "${WORKDIR}"/app_components/*/; do \
 RUN find "${UV_CACHE_DIR}" \
         \( -path '*/litellm/rust_bridge/_native*.so' \
         -o -path '*/virtualenv/seed/wheels/embed/pip-26.0.1-*.whl' \) -delete && \
-    if find "${UV_CACHE_DIR}" \
+    leftover="$(find "${UV_CACHE_DIR}" \
         \( -path '*/litellm/rust_bridge/_native*.so' \
-        -o -path '*/virtualenv/seed/wheels/embed/pip-26.0.1-*.whl' \) | grep -q .; then \
-        echo "eMudhra-trusting cache files still present" >&2; exit 1; \
+        -o -path '*/virtualenv/seed/wheels/embed/pip-26.0.1-*.whl' \) -print)" && \
+    if [ -n "${leftover}" ]; then \
+        printf 'eMudhra-trusting cache files still present:\n%s\n' "${leftover}" >&2; exit 1; \
     fi
 
 # Install runtime dependencies into the baked venv. Packages are served from the
