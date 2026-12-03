@@ -1,0 +1,140 @@
+# The MCP server code of the DataRobot MCP template. It lives here as plain source:
+#   - the template app (the folder above) imports it from src/ and never installs it in a
+#     deployment; on a developer's machine `uv sync` up there links to it;
+#   - global-mcp installs it as a package, which the publish pipeline builds from this
+#     folder (.harness/library-publish). Nothing built is kept in the repository.
+# There is no lock file and no tool environment here: tests and linters run in the app's
+# environment, on the versions the app ships (the app's `test-core` and `lint-core` tasks).
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datarobot-genai-mcp"
+version = "0.1.0"
+description = "DataRobot MCP server code: the drmcp, drmcpbase, drmcputils and drtools packages, maintained in the DataRobot MCP template"
+readme = "README.md"
+# 3.11.5: the first 3.11 the patched soupsieve (a cve-sync floor) supports.
+requires-python = ">=3.11.5,<3.16"
+license = { text = "Apache-2.0" }
+authors = [{ name = "DataRobot, Inc." }]
+# Base install: the DataRobot client and the auth helpers in drmcputils.
+dependencies = [
+    "datarobot[fs]>=3.19.0,<4.0.0",
+    "aiohttp>=3.14.4,<4.0.0",
+    "pydantic>=2.6.1,<3.0.0",
+    "httpx>=0.28.1,<1.0.0",
+    "pyjwt[crypto]>=2.15.0,<3.0.0",
+    "pydantic-settings>=2.14.2,<3.0.0",
+]
+
+# Extras keep genai's names, so `datarobot-genai[drmcp]` becomes `datarobot-genai-mcp[drmcp]`.
+[project.optional-dependencies]
+drmcputils = []
+# The tool families that call DataRobot itself (predictive, workload, files_api, vdb,
+# use_case, dr_docs): what the packaged `datarobot-mcp` serves.
+drtools-datarobot = [
+    "beautifulsoup4>=4.12.0,<5.0.0",
+    "polars>=2.1.0,<3.0.0",  # 1.x breaks on Python 3.15 (Series construction); 2.1 is fixed
+    # polars -> pandas conversion. No upper cap: pyarrow 26 is the first with Python 3.15
+    # wheels, and datarobot-predict no longer pins it. 23.0.1 fixes CVE-2026-25087.
+    "pyarrow>=23.0.1",
+    "python-dateutil>=2.9.0,<3.0.0",
+    "datarobot-predict>=1.13.2,<2.0.0",
+]
+# The tool families that call third-party services (Jira, Confluence, Google Drive,
+# Microsoft Graph, Tavily, Perplexity). global-mcp serves these.
+drtools-connectors = [
+    "tavily-python>=0.7.20,<1.0.0",
+    "perplexityai>=0.27,<1.0",
+    "pypdf>=6.21.4,<7.0.0",
+]
+# Every tool family.
+drtools = [
+    "datarobot-genai-mcp[drtools-datarobot,drtools-connectors]",
+]
+drmcpbase = [
+    "starlette>=1.3.1",
+    "fastmcp>=4.2.5,<5.0.0",
+    "httpx2>=2.16.2,<3.0.0",  # the MCP SDK 2.x HTTP client; drmcp test utils build it directly
+    "aiohttp-retry>=2.8.3,<3.0.0",
+    "pyyaml>=6.0.1,<7.0.0",  # upstreams.yaml (drmcpbase.upstreams)
+]
+# The MCP server framework for a team's own tools, with no tool library. DataRobot's
+# builtin tools need `drmcp-builtin`; connector tools `drtools-connectors` (or `drtools`).
+drmcp = [
+    "datarobot-genai-mcp[drmcpbase]",
+    "requests>=2.33.0,<3.0.0",
+    "opentelemetry-instrumentation-requests>=0.64b0,<1.0.0",
+    "opentelemetry-instrumentation-aiohttp-client>=0.64b0,<1.0.0",
+    "opentelemetry-instrumentation-httpx>=0.64b0,<1.0.0",
+    "rich>=13.0.0,<16.0.0",
+    "datarobot-asgi-middleware>=0.2.0,<1.0.0",
+    "python-dotenv>=1.1.0,<2.0.0",
+    "opentelemetry-sdk>=1.43.0,<2.0.0",
+    # Only the OTLP/HTTP exporters are imported; the `opentelemetry-exporter-otlp`
+    # meta-package would add the unused gRPC exporter and grpcio.
+    "opentelemetry-exporter-otlp-proto-http>=1.43.0,<2.0.0",
+    "async-lru>=2.3.0",
+]
+# The server plus DataRobot's own tools: what the packaged `datarobot-mcp` runs.
+drmcp-builtin = ["datarobot-genai-mcp[drmcp,drtools-datarobot]"]
+
+[project.scripts]
+# DataRobot's packaged MCP tools over stdio; needs the drmcp-builtin extra.
+datarobot-mcp = "datarobot_genai_mcp.drmcp.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/datarobot-community/datarobot-mcp-template"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datarobot_genai_mcp"]
+
+[tool.mypy]
+disallow_untyped_defs = true
+disable_error_code = ["import-untyped"]
+ignore_missing_imports = true
+pretty = true
+show_absolute_path = true
+
+[tool.ruff]
+line-length = 100
+indent-width = 4
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "D", "PL", "UP", "INP", "B006"]
+# PLR0917 (too many positional arguments) is PLR0913's sibling, new in ruff 0.16.
+extend-ignore = ["D100", "D101", "D102", "D103", "D104", "D105", "D106", "D205", "PLR0913", "PLR0917", "PLR0915", "PLR0912"]
+fixable = ["I", "D", "UP", "F401"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["D104", "F401"]
+"scripts/*.py" = ["INP001", "E402", "I001", "PLC0415"]  # standalone smoke script with controlled local imports
+"src/datarobot_genai_mcp/**/*.py" = ["PLC0415"]
+"tests/**/*.py" = ["PLC0415", "PLR2004"]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.pylint]
+allow-magic-value-types = ["int", "str", "bytes"]
+max-args = 8
+
+[tool.pytest.ini_options]
+filterwarnings = []
+asyncio_mode = "auto"
+markers = [
+    "integration: marks tests that run against a live external service (deselected by default)",
+]
+addopts = "-m 'not integration'"
+
+[tool.coverage.run]
+source = ["datarobot_genai_mcp"]
+omit = ["*/__init__.py", "*/test_utils/*"]
+
+[tool.coverage.report]
+exclude_lines = ["raise NotImplementedError", "pass"]
+fail_under = 92

@@ -3,9 +3,13 @@ name = "DockerContext"
 version = "0.1.0"
 description = "Implementation of DockerContext"
 readme = "README.md"
-requires-python = ">=3.14, <3.15"
+requires-python = ">=3.15, <3.16"
+# What the DataRobot MCP template's server needs installed, with the same extras the
+# template's dr_mcp app asks for (dr_mcp/pyproject.toml). The server code itself is never
+# installed here: it travels with each deployment as source, and the image build skips it
+# (--no-install-package). This line only brings in its third-party packages.
 dependencies = [
-    "datarobot-genai[drmcp]>=0.29.60,<0.30.0",
+    "datarobot-genai-mcp[drmcp,drtools]",
 ]
 
 # Declares what this component is. Read by the core CLI for component discovery, and by
@@ -23,7 +27,7 @@ required-version = ">=0.10.0"
 # Runtime-unnecessary packages. A judgement about this project rather than org CVE
 # policy, hence outside the cve-sync markers. Empty: every entry python311_genai_agents
 # carries targets the crewai / llama-index / nemoguardrails / deepeval / ipykernel
-# stacks, none of which `datarobot-genai[drmcp]` pulls.
+# stacks, none of which `datarobot-genai-mcp` pulls.
 exclude-dependencies = []
 # FIPS 140-3 (INF-1350): build these from source against the image's OpenSSL instead of
 # installing the PyPI wheels, which bundle their own OpenSSL (cryptography) and BoringSSL
@@ -52,7 +56,7 @@ constraint-dependencies = [
     "cryptography>=50.0.0",
     "idna>=3.15",
     "joserfc>=1.6.8",
-    "mcp>=1.28.1,<2.0.0",
+    "mcp>=1.30.0",
     "openai>=2.30.0",
     "opentelemetry-api>=1.43.0",
     "opentelemetry-exporter-otlp-proto-common>=1.43.0",
@@ -85,6 +89,14 @@ environments = [
 # [[tool.uv.index]]
 # name = "mirror"
 # url = "https://mirror_url/"
+
+# The list of what the server code needs is mcp_core/pyproject.toml, copied from the
+# template (dr_mcp/mcp_core/pyproject.toml) together with its lock (template-uv.lock),
+# from the same commit. Only that one file is here: no source and nothing built. The
+# template's release pipeline refreshes both and opens this environment's PR when a
+# third-party version changed.
+[tool.uv.sources]
+datarobot-genai-mcp = { path = "mcp_core", package = false }
 
 [dependency-groups]
 extras = []
