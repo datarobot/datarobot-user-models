@@ -142,6 +142,24 @@ RUN for component_dir in "${WORKDIR}"/app_components/*/; do \
     chmod -R a+rwX ${UV_CACHE_DIR} && \
     rm -rf ${WORKDIR}/app_components
 
+# eMudhra CA (ALIFE-1078): remove cached files that still trust emSign ECC Root CA - G3.
+#   * litellm's Rust bridge (rust_bridge/_native*.so) compiles in its own root store. It loads
+#     only when LITELLM_RUST / LITELLM_USE_RUST_OCR is set, and litellm falls back to Python
+#     without it (same fix as buzok#4860). Remove once a litellm release ships rebuilt roots.
+#   * virtualenv bundles a pip-26.0.1 seed wheel only for Python 3.9, and that wheel's
+#     vendored certifi has the root. This image is Python 3.11, which virtualenv seeds with
+#     a clean pip.
+# The build fails if either is still present.
+RUN find "${UV_CACHE_DIR}" \
+        \( -path '*/litellm/rust_bridge/_native*.so' \
+        -o -path '*/virtualenv/seed/wheels/embed/pip-26.0.1-*.whl' \) -delete && \
+    leftover="$(find "${UV_CACHE_DIR}" \
+        \( -path '*/litellm/rust_bridge/_native*.so' \
+        -o -path '*/virtualenv/seed/wheels/embed/pip-26.0.1-*.whl' \) -print)" && \
+    if [ -n "${leftover}" ]; then \
+        printf 'eMudhra-trusting cache files still present:\n%s\n' "${leftover}" >&2; exit 1; \
+    fi
+
 # Install runtime dependencies into the baked venv. Packages are served from the
 # cache populated above, so no network access is needed here.
 # hadolint ignore=DL3013, SC1091
