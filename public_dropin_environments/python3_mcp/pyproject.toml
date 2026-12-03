@@ -6,6 +6,10 @@ readme = "README.md"
 requires-python = ">=3.14, <3.15"
 dependencies = [
     "datarobot-genai[drmcp]>=0.29.60,<0.30.0",
+    # grpcio builds from source against the image's OpenSSL 4 (FIPS, see no-binary-package).
+    # 1.86.0 no longer compiles against OpenSSL 4 (grpc/grpc#44051); drop this cap once a
+    # release with that fix is out. It lives here because cve-sync rewrites the uv keys.
+    "grpcio>=1.85.1,<1.86",
 ]
 
 # Declares what this component is. Read by the core CLI for component discovery, and by
