@@ -4,7 +4,7 @@
   "description": "This template environment can be used to create artifact-only ONNX custom models. This environment contains ONNX runtime and only requires your model artifact as an .onnx file and optionally a custom.py file.",
   "programmingLanguage": "python",
   "label": "",
-  "environmentVersionId": "6b086080a7b0800899fc8f28",
+  "environmentVersionId": "6b16bf521b551d912bd26258",
   "environmentVersionDescription": "",
   "isPublic": true,
   "isDownloadable": true,
@@ -14,8 +14,8 @@
   "contextUrl": "https://github.com/datarobot/datarobot-user-models/tree/master/public_dropin_environments/python3_onnx",
   "imageRepository": "env-python-onnx",
   "tags": [
-    "v11.1-6b086080a7b0800899fc8f28",
-    "6b086080a7b0800899fc8f28",
+    "v11.1-6b16bf521b551d912bd26258",
+    "6b16bf521b551d912bd26258",
     "v11.1-latest"
   ]
 }
