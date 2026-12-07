@@ -163,7 +163,9 @@ WORKDIR ${WORKDIR}
 # and the cargo home are added and removed in this one RUN so they don't ship in a layer;
 # it runs as root for apk, so the venv and uv cache are handed back to ${UNAME} at the end.
 # GRPC_PYTHON_BUILD_SYSTEM_*: grpcio links the system libssl and zlib instead of its bundled
-# BoringSSL and zlib. grpcio >= 1.85 compiles against OpenSSL 4 without patches.
+# BoringSSL and zlib. grpcio 1.85.x compiles against OpenSSL 4 without patches; 1.86.0 does not
+# (grpc/grpc#44051). The set this image holds has no grpcio, so pyproject.toml carries no cap;
+# one is needed there (<1.86) if the lock ever brings grpcio in before that is fixed.
 # -fdelete-null-pointer-checks: the image's gcc wrapper adds -fno-delete-null-pointer-checks
 # (openssf.spec), which makes `function_pointer == nullptr` non-constant and breaks
 # grpcio 1.85's bundled abseil (hash_policy_traits.h: "is not a constant expression").
