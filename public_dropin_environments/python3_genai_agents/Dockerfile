@@ -42,12 +42,14 @@ RUN apk add --no-cache 'ca-certificates-bundle>=20260909-r3' 'uv>=0.13.4' \
     && rm -f /etc/ssh/ssh_host_*
 
 # glibc-2.44 >= 2.44-r25 (CVE-2026-100290, CVE-2026-115819), libexpat1 >= 2.11.0-r0
-# (CVE-2026-124317, CVE-2026-128241) and git >= 2.56.1 (CVE-2026-105437, CVE-2026-111760,
-# CVE-2026-113408, CVE-2026-114466, CVE-2026-114467, CVE-2026-114469) come from the base
-# image. A floor on an installed package makes apk upgrade it, and fails the build if the
+# (CVE-2026-124317, CVE-2026-128241), openssl-4.0 >= 4.0.4-r0 (CVE-2026-121481,
+# CVE-2026-107494, CVE-2026-107493, CVE-2026-95691 and 9 more) and git >= 2.56.1
+# (CVE-2026-105437, CVE-2026-111760, CVE-2026-113408, CVE-2026-114466, CVE-2026-114467,
+# CVE-2026-114469) come from the base image. A floor on an installed package makes apk upgrade it, and fails the build if the
 # mirror has no such build yet.
 # hadolint ignore=DL3018,DL3059
-RUN apk add --no-cache rust 'glibc-2.44>=2.44-r25' 'libexpat1>=2.11.0-r0' 'git>=2.56.1'
+RUN apk add --no-cache rust 'glibc-2.44>=2.44-r25' 'libexpat1>=2.11.0-r0' 'git>=2.56.1' \
+    'openssl-4.0-libcrypto>=4.0.4-r0' 'openssl-4.0-libssl>=4.0.4-r0'
 
 # linux-pam (an openssh-server dependency) installs unix_chkpwd setgid-shadow so PAM
 # can read /etc/shadow. Nothing here reaches pam_unix auth: sshd is pubkey-only and runs
