@@ -476,14 +476,13 @@ drmcp = [
     { name = "async-lru" },
     { name = "datarobot-asgi-middleware" },
     { name = "fastmcp" },
-    { name = "httpx2" },
     { name = "opentelemetry-exporter-otlp-proto-http" },
     { name = "opentelemetry-instrumentation-aiohttp-client" },
     { name = "opentelemetry-instrumentation-httpx" },
+    { name = "opentelemetry-instrumentation-logging" },
     { name = "opentelemetry-instrumentation-requests" },
     { name = "opentelemetry-sdk" },
     { name = "python-dotenv" },
-    { name = "pyyaml" },
     { name = "requests" },
     { name = "rich" },
     { name = "starlette" },
@@ -496,6 +495,7 @@ drtools = [
     { name = "pyarrow" },
     { name = "pypdf" },
     { name = "python-dateutil" },
+    { name = "pyyaml" },
     { name = "tavily-python" },
 ]
 
@@ -514,10 +514,10 @@ requires-dist = [
     { name = "datarobot-predict", marker = "extra == 'drtools-datarobot'", specifier = ">=1.13.2,<2.0.0" },
     { name = "fastmcp", marker = "extra == 'drmcpbase'", specifier = ">=4.2.5,<5.0.0" },
     { name = "httpx", specifier = ">=0.28.1,<1.0.0" },
-    { name = "httpx2", marker = "extra == 'drmcpbase'", specifier = ">=2.16.2,<3.0.0" },
     { name = "opentelemetry-exporter-otlp-proto-http", marker = "extra == 'drmcp'", specifier = ">=1.43.0,<2.0.0" },
     { name = "opentelemetry-instrumentation-aiohttp-client", marker = "extra == 'drmcp'", specifier = ">=0.64b0,<1.0.0" },
     { name = "opentelemetry-instrumentation-httpx", marker = "extra == 'drmcp'", specifier = ">=0.64b0,<1.0.0" },
+    { name = "opentelemetry-instrumentation-logging", marker = "extra == 'drmcp'", specifier = ">=0.64b0,<1.0.0" },
     { name = "opentelemetry-instrumentation-requests", marker = "extra == 'drmcp'", specifier = ">=0.64b0,<1.0.0" },
     { name = "opentelemetry-sdk", marker = "extra == 'drmcp'", specifier = ">=1.43.0,<2.0.0" },
     { name = "perplexityai", marker = "extra == 'drtools-websearch'", specifier = ">=0.27,<1.0" },
@@ -529,7 +529,7 @@ requires-dist = [
     { name = "pypdf", marker = "extra == 'drtools-connectors'", specifier = ">=6.21.4,<7.0.0" },
     { name = "python-dateutil", marker = "extra == 'drtools-datarobot'", specifier = ">=2.9.0,<3.0.0" },
     { name = "python-dotenv", marker = "extra == 'drmcp'", specifier = ">=1.1.0,<2.0.0" },
-    { name = "pyyaml", marker = "extra == 'drmcpbase'", specifier = ">=6.0.1,<7.0.0" },
+    { name = "pyyaml", marker = "extra == 'drtools-datarobot'", specifier = ">=6.0.1,<7.0.0" },
     { name = "requests", marker = "extra == 'drmcp'", specifier = ">=2.33.0,<3.0.0" },
     { name = "rich", marker = "extra == 'drmcp'", specifier = ">=13.0.0,<16.0.0" },
     { name = "starlette", marker = "extra == 'drmcpbase'", specifier = ">=1.3.1" },
@@ -1131,6 +1131,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/41/43/3204ca7e7d91bd9e1b569a98a5f9252c98ae70ba3bb562d2770c34e21d49/opentelemetry_instrumentation_httpx-0.66b2.tar.gz", hash = "sha256:b4c81e4a6dc7b8d7cb2d3088eb8848f6db6bd4abdc443ac9586ec176f1460187", size = 26638, upload-time = "2026-10-29T17:38:31.46Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/53/40/37d6161dcd95285c9c3eb75e2dbeb1dbc6e868551532735374918a22e298/opentelemetry_instrumentation_httpx-0.66b2-py3-none-any.whl", hash = "sha256:93e2b6ab1a505d76ec3d98abcf7e8527d4712167d6c3b5ebbb9c68d9309d9ba5", size = 17723, upload-time = "2026-10-29T17:37:33.735Z" },
+]
+
+[[package]]
+name = "opentelemetry-instrumentation-logging"
+version = "0.66b2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "opentelemetry-instrumentation" },
+    { name = "opentelemetry-semantic-conventions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/23/2f/900c10a10c780f06c0e90e885e5fdcb95f93a91efbd73d3b87d11c6ac72a/opentelemetry_instrumentation_logging-0.66b2.tar.gz", hash = "sha256:a94210291ae10395ad617c2b69bd7c2e10f77818b8beac11368460f47c370eb1", size = 20350, upload-time = "2026-10-29T17:38:34.161Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/6d/52/1f18b14487fa599f96537b2550c7096f824216fedeeb03fdb7f0f67db847/opentelemetry_instrumentation_logging-0.66b2-py3-none-any.whl", hash = "sha256:6141bc09a7868235172748e8a2cd9806549d742b4f5019ce2a571e8c157e5e7d", size = 15926, upload-time = "2026-10-29T17:37:36.938Z" },
 ]
 
 [[package]]
