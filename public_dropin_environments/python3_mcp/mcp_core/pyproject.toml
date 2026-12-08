@@ -36,9 +36,11 @@ drmcputils = []
 drtools-datarobot = [
     "beautifulsoup4>=4.12.0,<5.0.0",
     "polars>=2.1.0,<3.0.0",  # 1.x breaks on Python 3.15 (Series construction); 2.1 is fixed
-    # polars -> pandas conversion. No upper cap: pyarrow 26 is the first with Python 3.15
-    # wheels, and datarobot-predict no longer pins it. 23.0.1 fixes CVE-2026-25087.
-    "pyarrow>=23.0.1",
+    # polars -> pandas conversion. No upper cap, and datarobot-predict no longer pins it.
+    # 23.0.1 fixes CVE-2026-25087. On Python 3.15 the floor is 26, the first release with
+    # wheels for it: an older one would be built from source, which a slim image cannot do.
+    "pyarrow>=23.0.1; python_version < '3.15'",
+    "pyarrow>=26.0.0; python_version >= '3.15'",
     "python-dateutil>=2.9.0,<3.0.0",
     "datarobot-predict>=1.13.2,<2.0.0",
     "pyyaml>=6.0.1,<7.0.0",  # OpenAPI specs in YAML (drtools.workload)
