@@ -1,8 +1,8 @@
 # The MCP server code of the DataRobot MCP template. It lives here as plain source:
 #   - the template app (the folder above) imports it from src/ and never installs it in a
 #     deployment; on a developer's machine `uv sync` up there links to it;
-#   - global-mcp installs it as a package, which the publish pipeline builds from this
-#     folder (.harness/library-publish). Nothing built is kept in the repository.
+#   - another DataRobot server installs it as a package, built from this folder when its
+#     version changes. Nothing built is kept in the repository.
 # There is no lock file and no tool environment here: tests and linters run in the app's
 # environment, on the versions the app ships (the app's `test-core` and `lint-core` tasks).
 [build-system]
@@ -42,11 +42,15 @@ drtools-datarobot = [
     "python-dateutil>=2.9.0,<3.0.0",
     "datarobot-predict>=1.13.2,<2.0.0",
 ]
-# The tool families that call third-party services (Jira, Confluence, Google Drive,
-# Microsoft Graph, Tavily, Perplexity). global-mcp serves these.
-drtools-connectors = [
+# The web search tool families (Tavily, Perplexity).
+drtools-websearch = [
     "tavily-python>=0.7.20,<1.0.0",
     "perplexityai>=0.27,<1.0",
+]
+# The tool families that call third-party services: web search, plus Jira, Confluence,
+# Google Drive and Microsoft Graph.
+drtools-connectors = [
+    "datarobot-genai-mcp[drtools-websearch]",
     "pypdf>=6.21.4,<7.0.0",
 ]
 # Every tool family.
@@ -58,10 +62,11 @@ drmcpbase = [
     "fastmcp>=4.2.5,<5.0.0",
     "httpx2>=2.16.2,<3.0.0",  # the MCP SDK 2.x HTTP client; drmcp test utils build it directly
     "aiohttp-retry>=2.8.3,<3.0.0",
-    "pyyaml>=6.0.1,<7.0.0",  # upstreams.yaml (drmcpbase.upstreams)
+    "pyyaml>=6.0.1,<7.0.0",  # OpenAPI specs in YAML (drtools.workload)
 ]
 # The MCP server framework for a team's own tools, with no tool library. DataRobot's
-# builtin tools need `drmcp-builtin`; connector tools `drtools-connectors` (or `drtools`).
+# builtin tools need `drmcp-builtin`; connector tools `drtools-connectors` (or `drtools`),
+# or `drtools-websearch` for the web search tools alone.
 drmcp = [
     "datarobot-genai-mcp[drmcpbase]",
     "requests>=2.33.0,<3.0.0",
