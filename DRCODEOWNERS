@@ -26,13 +26,13 @@
 /.harness/python3_mcp_publish_to_docker_pr_input.yaml             @datarobot/inference-platform
 /.harness/python3_mcp_trivy_scan_pr_input.yaml                    @datarobot/inference-platform
 /.harness/python3_mcp_update_env_version_pr_input.yaml            @datarobot/inference-platform
-/MODEL-METADATA.md                                                @datarobot/inference-platform @datarobot/core-modeling
-/README.md                                                        @datarobot/inference-platform @datarobot/core-modeling
-/VALIDATION-SCHEMA.md                                             @datarobot/core-modeling
+/MODEL-METADATA.md                                                @datarobot/inference-platform
+/README.md                                                        @datarobot/inference-platform
+/VALIDATION-SCHEMA.md                                             @datarobot/inference-platform
 /custom_model_runner                                              @datarobot/inference-platform
 /custom_model_runner/datarobot_drum/drum/gpu_predictors           @datarobot/inference-platform
-/custom_model_runner/datarobot_drum/drum/typeschema_validation.py @datarobot/core-modeling
-/custom_model_runner/datarobot_drum/resource/default_typeschema   @datarobot/core-modeling
+/custom_model_runner/datarobot_drum/drum/typeschema_validation.py @datarobot/inference-platform
+/custom_model_runner/datarobot_drum/resource/default_typeschema   @datarobot/inference-platform
 /model_templates/gpu_nim_textgen                                  @datarobot/inference-platform
 /model_templates/gpu_vllm_textgen                                 @datarobot/inference-platform
 /model_templates/proxy_model_azureml                              @datarobot/inference-platform
@@ -51,11 +51,11 @@
 /public_dropin_environments_sandbox                               @datarobot/inference-platform
 /public_dropin_gpu_environments                                   @datarobot/inference-platform
 /public_dropin_notebook_environments                              @datarobot/agent-lifecycle
-/task_templates                                                   @datarobot/core-modeling
-/tests/e2e/test_custom_task_templates.py                          @datarobot/core-modeling
-/tests/e2e/test_drop_in_environments.py                           @datarobot/inference-platform @datarobot/core-modeling
-/tests/e2e/test_drum_push.py                                      @datarobot/inference-platform @datarobot/core-modeling
+/task_templates                                                   @datarobot/inference-platform
+/tests/e2e/test_custom_task_templates.py                          @datarobot/inference-platform
+/tests/e2e/test_drop_in_environments.py                           @datarobot/inference-platform
+/tests/e2e/test_drum_push.py                                      @datarobot/inference-platform
 /tests/fixtures/nim_embedqa                                       @datarobot/inference-platform
 /tests/fixtures/nim_jailbreak                                     @datarobot/inference-platform
-/tests/functional                                                 @datarobot/inference-platform @datarobot/core-modeling
+/tests/functional                                                 @datarobot/inference-platform
 /tests/functional/test_inference_gpu_predictors.py                @datarobot/inference-platform
