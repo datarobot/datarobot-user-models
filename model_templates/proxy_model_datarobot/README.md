@@ -37,7 +37,7 @@ deploymentID: 63f6dc613f1d2368177b9659
 DATAROBOT_API_KEY:
   credentialType: basic
   username: robot
-  password: NjNmNmRjODRkYjk5OGZhZjNhODY2NGUwOkhpamlWTGRrbUNBRUVhaFhFRlNQb1dhU3FxQ0U3a3pKMGR0S3h6
+  password: <your_datarobot_api_token>
 ```
 
 Paths are relative to `./datarobot-user-models`:
