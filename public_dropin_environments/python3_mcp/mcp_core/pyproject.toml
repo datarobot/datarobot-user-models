@@ -4,7 +4,8 @@
 #   - another DataRobot server installs it as a package, built from this folder when its
 #     version changes. Nothing built is kept in the repository.
 # There is no lock file and no tool environment here: tests and linters run in the app's
-# environment, on the versions the app ships (the app's `test-core` and `lint-core` tasks).
+# environment, on the versions the app ships (the app's `lint-core` task). The template's
+# own tests of this code are not copied into projects made from it.
 [build-system]
 requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
