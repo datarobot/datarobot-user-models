@@ -164,10 +164,12 @@ commit: `mcp_core/pyproject.toml`, the list of what the template's server code n
 make update-deps    # or ./update_deps.sh without Docker (also bumps the version id); uv >= 0.10.0
 ```
 
-aligns `uv.lock` to `template-uv.lock` (`align_lock_to_template.py`) and regenerates
+starts `uv.lock` from `template-uv.lock`, runs `uv lock` (which keeps the template's
+versions wherever this environment's CVE floors allow them) and regenerates
 `requirements.txt`; `./update_deps.sh` also bumps `environmentVersionId` (the version id
-is the image tag: an unbumped id is never rebuilt or installed). Aligned, a deploy's
-start-time `uv sync` of its own lock installs nothing; even when the bake lags, that sync
+is the image tag: an unbumped id is never rebuilt or installed). A deployment runs
+`uv sync` of its own lock every time a container starts, not on each request. With the
+image on the template's versions that sync installs nothing; even when the bake lags, it
 keeps a deployed bundle on its own pinned versions.
 
 When a template release changes a third-party version, its release pipeline refreshes

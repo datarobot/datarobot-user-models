@@ -10,9 +10,10 @@
 # Refresh this environment's dependency lock and version id.
 #
 # The same refresh as `make update-deps`, without Docker:
-#   1. align uv.lock to the MCP template's lock (template-uv.lock, copied from the
-#      template with mcp_core/pyproject.toml, the list of what its server code needs),
-#      so a deploy's start-time sync of the bundle's lock installs nothing
+#   1. uv.lock starts from the MCP template's lock (template-uv.lock, copied from the
+#      template with mcp_core/pyproject.toml, the list of what its server code needs)
+#      and is then locked: the image holds the template's versions, so the sync of the
+#      bundle's lock that a deployment runs when a container starts installs nothing
 #   2. requirements.txt    -- regenerated (the Execution Environment UI package list)
 #   3. environmentVersionId bump -- the version id is the image tag; an unbumped
 #                                   id is never rebuilt or installed
@@ -27,9 +28,12 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+# `uv lock` keeps the versions a lock already holds wherever this environment's own
+# requirements (the cve-sync floors in pyproject.toml) allow them, and drops the
+# packages only the template's app needs. So starting from the template's lock is all
+# it takes to follow it.
+cp template-uv.lock uv.lock
 uv lock
-uv run --no-project --with packaging python align_lock_to_template.py \
-  --env-dir . --python 3.15 --template-lock template-uv.lock
 
 # Top-level pins only, matching the sibling genai-agents envs; the UI package
 # list points readers at uv.lock for the complete picture. The sed strips the
