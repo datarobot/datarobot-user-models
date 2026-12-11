@@ -8,8 +8,11 @@ import json
 import types
 from unittest import mock
 import pytest
+from opentelemetry.sdk._logs import LoggerProvider
+from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
 from opentelemetry.sdk.resources import Resource
 
+from datarobot_drum.drum.common import LoggingHandler
 from datarobot_drum.drum.common import _setup_otel_logging
 from datarobot_drum.drum.common import setup_otel
 from datarobot_drum.drum.common import extract_chat_request_attributes
@@ -114,6 +117,34 @@ class TestOtel:
 
         bodies = [log.log_record.body for log in exporter.get_finished_logs()]
         assert bodies == ["hello from the model"]
+
+    def test_setup_otel_logging_reuses_handler_attached_by_auto_instrumentation(self):
+        instrumentor_exporter = InMemoryLogRecordExporter()
+        instrumentor_provider = LoggerProvider()
+        instrumentor_provider.add_log_record_processor(
+            SimpleLogRecordProcessor(instrumentor_exporter)
+        )
+        instrumentor_handler = LoggingHandler(logger_provider=instrumentor_provider)
+        root_logger = logging.getLogger()
+        handlers_before = list(root_logger.handlers)
+        root_logger.addHandler(instrumentor_handler)
+        drum_exporter = InMemoryLogRecordExporter()
+        with mock.patch("datarobot_drum.drum.common.OTLPLogExporter", return_value=drum_exporter):
+            logger_provider = _setup_otel_logging(resource=Resource.create(), multiprocessing=True)
+        try:
+            otel_handlers = [h for h in root_logger.handlers if isinstance(h, LoggingHandler)]
+            logging.getLogger("drum_test").warning("hello from the model")
+            logging.getLogger("opentelemetry.drum_test").warning("dropped by the filter")
+        finally:
+            for handler in set(root_logger.handlers) - set(handlers_before):
+                root_logger.removeHandler(handler)
+            logger_provider.shutdown()
+            instrumentor_provider.shutdown()
+
+        assert otel_handlers == [instrumentor_handler]
+        bodies = [log.log_record.body for log in instrumentor_exporter.get_finished_logs()]
+        assert bodies == ["hello from the model"]
+        assert drum_exporter.get_finished_logs() == ()
 
 
 class TestChatRequestAttributes:

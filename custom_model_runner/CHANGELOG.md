@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### [1.18.2] - 2026-12-10
 ##### Fixed
 - DRUM failed at import with `opentelemetry-sdk` 1.46.0 and later, which removed `LoggingHandler` from `opentelemetry.sdk._logs`. DRUM now takes `LoggingHandler` from `opentelemetry-instrumentation-logging` 0.61b0 or later, and falls back to the SDK's own handler in environments that pin an older OpenTelemetry. DRUM 1.18.1 and earlier still fail with 1.46: install them with `pip install datarobot-drum "opentelemetry-sdk<1.46"`.
+- If OpenTelemetry auto-instrumentation already attached a `LoggingHandler` to the root logger, DRUM now uses that handler and adds no second one, so each log record is exported once.
 
 #### [1.18.1] - 2026-09-30
 ##### Changed
