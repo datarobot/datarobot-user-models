@@ -9,17 +9,18 @@
 # =============================================================================
 # Refresh this environment's dependency lock and version id.
 #
-# datarobot-genai releases several times a week; the range pin in pyproject.toml
-# means a patch-level (z) bump needs no edits here -- running this script is the
-# entire refresh:
-#   1. uv lock --upgrade   -- newest versions the range + cve-sync constraints allow
+# The same refresh as `make update-deps`, without Docker:
+#   1. uv.lock starts from the MCP template's lock (template-uv.lock, copied from the
+#      template with mcp_core/pyproject.toml, the list of what its server code needs)
+#      and is then locked: the image holds the template's versions, so the sync of the
+#      bundle's lock that a deployment runs when a container starts installs nothing
 #   2. requirements.txt    -- regenerated (the Execution Environment UI package list)
 #   3. environmentVersionId bump -- the version id is the image tag; an unbumped
 #                                   id is never rebuilt or installed
 #
-# A minor (y) bump in datarobot-genai is a BREAKING change: it needs a deliberate
-# range edit in pyproject.toml here AND in af-component-datarobot-mcp's template,
-# moved in lockstep. See README.md "Keeping dependencies fresh".
+# A new template release: the template's release pipeline copies mcp_core/pyproject.toml
+# and template-uv.lock in and runs this, when a third-party version changed. By hand:
+# copy dr_mcp/mcp_core/pyproject.toml and dr_mcp/uv.lock from the same template commit.
 #
 # Requires uv >= 0.10.0 (asserted by required-version in pyproject.toml).
 # =============================================================================
@@ -27,13 +28,26 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-uv lock --upgrade
+# `uv lock` keeps the versions a lock already holds wherever this environment's own
+# requirements (the cve-sync floors in pyproject.toml) allow them, and drops the
+# packages only the template's app needs. So starting from the template's lock is all
+# it takes to follow it.
+cp template-uv.lock uv.lock
+uv lock
 
 # Top-level pins only, matching the sibling genai-agents envs; the UI package
 # list points readers at uv.lock for the complete picture. The sed strips the
 # `; sys_platform == ...` markers uv emits for the [tool.uv] environments list.
+# The MCP server code is not in the image, so it is not listed: these are the packages
+# a reader looks for first.
 uv export --no-hashes --no-annotate --no-header --no-emit-project \
-  | grep -E '^(datarobot|datarobot-genai)==' | sed 's/ *;.*//' > requirements.txt
+  --no-emit-package datarobot-genai-mcp \
+  | grep -E '^(datarobot|fastmcp|mcp)==' | sed 's/ *;.*//' > requirements.txt
+
+# make update-deps passes --no-bump: DRUM's PR job bumps the version id on its own.
+if [[ "${1:-}" == "--no-bump" ]]; then
+  exit 0
+fi
 
 # Bump environmentVersionId (pseudo ObjectId: unix-time + random, the same scheme
 # as ../../.harness/scripts/bump_env_info.sh) and keep the tags[] copies in sync.
