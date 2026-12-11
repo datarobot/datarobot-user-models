@@ -14,8 +14,8 @@
   "contextUrl": "https://github.com/datarobot/datarobot-user-models/tree/master/public_dropin_environments/r_lang",
   "imageRepository": "env-r-lang",
   "tags": [
-    "v11.15.0-6b1bb02b953c6123177557e2",
+    "v11.15.2-6b1bb02b953c6123177557e2",
     "6b1bb02b953c6123177557e2",
-    "v11.15.0-latest"
+    "v11.15.2-latest"
   ]
 }
