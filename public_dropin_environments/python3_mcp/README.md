@@ -118,11 +118,14 @@ always runs its own copy. Because the sync runs against the
 *bundle's* lock, a bundle pinning other third-party versions than the baked ones still
 runs its own, as long as it can reach a package index. `cryptography` and `grpcio` are the
 exceptions: the image takes no ready-made wheel of either (`UV_NO_BINARY_PACKAGE`), to keep
-their own non-FIPS OpenSSL out. `cryptography` always stays the image's FIPS build, whatever
-version the bundle's lock asks for: the template's `start_server.sh` leaves it in place, and
-a start script that syncs the lock as it is fails at start on another version. `grpcio` is
-not supported: the image holds no build of it, so a bundle whose tools need it fails at
-start and needs an environment built from the app's `Dockerfile` instead. Routes
+their own non-FIPS OpenSSL out. `cryptography` always stays the image's FIPS build. In a
+custom model, the template's `start_server.sh` leaves it in place whatever version the
+bundle's lock asks for (a start script that syncs the lock as it is fails at start on
+another version). On the Workload API, the platform's build step syncs the lock itself, so
+a lock that asks for another version fails at that build: there `cryptography` moves only
+together with this image. `grpcio` is not supported: the image holds no build of it, so a
+bundle whose tools need it fails, and needs an environment built from the app's
+`Dockerfile` instead. Routes
 are automatically mounted under the deployment prefix — `drmcp` reads `URL_PREFIX` from
 the environment itself (`MCPServerConfig.mount_path`), so nothing needs to be passed to
 the server.
