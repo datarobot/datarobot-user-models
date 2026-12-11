@@ -29,7 +29,6 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 
 from opentelemetry._logs import set_logger_provider
-from opentelemetry.instrumentation.logging.handler import LoggingHandler
 from opentelemetry.sdk._logs import LoggerProvider
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
@@ -45,6 +44,14 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+# opentelemetry-sdk 1.46.0 removed its LoggingHandler, and opentelemetry-instrumentation-logging
+# ships the replacement only from 0.61b0. Environments that pin an older OpenTelemetry (such as
+# vLLM) have just the SDK one.
+try:
+    from opentelemetry.instrumentation.logging.handler import LoggingHandler
+except ImportError:
+    from opentelemetry.sdk._logs import LoggingHandler
 
 ctx_request_id = ContextVar("request_id")
 
