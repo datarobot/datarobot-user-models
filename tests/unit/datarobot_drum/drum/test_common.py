@@ -8,7 +8,6 @@ import json
 import types
 from unittest import mock
 import pytest
-from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
 from opentelemetry.sdk.resources import Resource
 
 from datarobot_drum.drum.common import _setup_otel_logging
@@ -21,6 +20,12 @@ from datarobot_drum.drum.common import iter_stream_with_span
 from datarobot_drum import RuntimeParameters
 
 from datarobot_drum.runtime_parameters.runtime_parameters_schema import RuntimeParameterTypes
+
+try:
+    from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
+except ImportError:
+    # Older opentelemetry-sdk releases, such as the 1.38 that vLLM pins, use the old name.
+    from opentelemetry.sdk._logs.export import InMemoryLogExporter as InMemoryLogRecordExporter
 
 
 @pytest.fixture
