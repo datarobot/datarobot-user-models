@@ -37,6 +37,7 @@ pydantic==2.9.2
 scikit-learn==1.6.1
 scipy==1.15.3
 seaborn==0.13.2
+semver==3.2.1
 shap==0.47.2
 snowflake-connector-python[secure-local-storage,pandas]==4.8.1
 snowflake-snowpark-python==1.48.0
