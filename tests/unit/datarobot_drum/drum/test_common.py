@@ -101,7 +101,8 @@ class TestOtel:
             result = setup_otel(RuntimeParameters, options)
             assert result == ("tracer", "metrics", "logger")
 
-    def test_setup_otel_logging_exports_python_log_records(self):
+    def test_setup_otel_logging_exports_python_log_records(self, monkeypatch):
+        monkeypatch.delenv("OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION", raising=False)
         exporter = InMemoryLogRecordExporter()
         root_logger = logging.getLogger()
         handlers_before = list(root_logger.handlers)
@@ -118,7 +119,10 @@ class TestOtel:
         bodies = [log.log_record.body for log in exporter.get_finished_logs()]
         assert bodies == ["hello from the model"]
 
-    def test_setup_otel_logging_reuses_handler_attached_by_auto_instrumentation(self):
+    def test_setup_otel_logging_replaces_handler_attached_by_auto_instrumentation(
+        self, monkeypatch
+    ):
+        monkeypatch.delenv("OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION", raising=False)
         instrumentor_exporter = InMemoryLogRecordExporter()
         instrumentor_provider = LoggerProvider()
         instrumentor_provider.add_log_record_processor(
@@ -141,10 +145,25 @@ class TestOtel:
             logger_provider.shutdown()
             instrumentor_provider.shutdown()
 
-        assert otel_handlers == [instrumentor_handler]
-        bodies = [log.log_record.body for log in instrumentor_exporter.get_finished_logs()]
+        assert instrumentor_handler not in otel_handlers
+        assert len(otel_handlers) == 1
+        bodies = [log.log_record.body for log in drum_exporter.get_finished_logs()]
         assert bodies == ["hello from the model"]
-        assert drum_exporter.get_finished_logs() == ()
+        assert instrumentor_exporter.get_finished_logs() == ()
+
+    def test_setup_otel_logging_turns_off_logging_auto_instrumentation(self, monkeypatch):
+        monkeypatch.setenv("OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION", "true")
+        root_logger = logging.getLogger()
+        handlers_before = list(root_logger.handlers)
+        with mock.patch(
+            "datarobot_drum.drum.common.OTLPLogExporter", return_value=InMemoryLogRecordExporter()
+        ):
+            logger_provider = _setup_otel_logging(resource=Resource.create(), multiprocessing=True)
+        for handler in set(root_logger.handlers) - set(handlers_before):
+            root_logger.removeHandler(handler)
+        logger_provider.shutdown()
+
+        assert os.environ["OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION"] == "false"
 
 
 class TestChatRequestAttributes:
