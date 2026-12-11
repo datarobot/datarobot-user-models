@@ -29,8 +29,8 @@ datarobot-mlops>=11.1.28  # Required for the 'set_api_spooler' with arugments
 datarobot>=3.14.0,<4
 # otel
 opentelemetry-api
-# 1.46.0 removed LoggingHandler from opentelemetry.sdk._logs, which drum/common.py imports.
-opentelemetry-sdk<1.46
+opentelemetry-sdk
 opentelemetry-exporter-otlp-proto-http
 opentelemetry-instrumentation-aiohttp-client
+opentelemetry-instrumentation-logging
 opentelemetry-instrumentation-requests
