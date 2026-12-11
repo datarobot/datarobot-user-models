@@ -167,18 +167,20 @@ class _ExcludeOtelLogsFilter(logging.Filter):
 
 
 def _setup_otel_logging(resource, multiprocessing=False):
-    logger_provider = LoggerProvider(resource=resource)
-
-    root_logger = logging.getLogger()
     # LoggingInstrumentor, run by opentelemetry-instrument or by code that instruments every
-    # installed package, attaches its own LoggingHandler. A second one exports every record twice.
-    handler = next((h for h in root_logger.handlers if isinstance(h, LoggingHandler)), None)
-    if handler is None:
-        handler = LoggingHandler(level=logging.DEBUG, logger_provider=logger_provider)
-        root_logger.addHandler(handler)
-    # Remove own logs to avoid infinite recursion if endpoint is not available. Added before
-    # set_logger_provider, which logs a warning when an instrumentor has already set one.
+    # installed package, attaches its own LoggingHandler, which has no _ExcludeOtelLogsFilter and
+    # exports every record a second time. The variable stops an instrumentor that runs later; a
+    # handler that one already attached is detached.
+    os.environ["OTEL_PYTHON_LOG_AUTO_INSTRUMENTATION"] = "false"
+    root_logger = logging.getLogger()
+    for instrumentor_handler in [h for h in root_logger.handlers if isinstance(h, LoggingHandler)]:
+        root_logger.removeHandler(instrumentor_handler)
+
+    logger_provider = LoggerProvider(resource=resource)
+    handler = LoggingHandler(level=logging.DEBUG, logger_provider=logger_provider)
+    # Remove own logs to avoid infinite recursion if endpoint is not available
     handler.addFilter(_ExcludeOtelLogsFilter())
+    root_logger.addHandler(handler)
 
     set_logger_provider(logger_provider)
     exporter = OTLPLogExporter()
