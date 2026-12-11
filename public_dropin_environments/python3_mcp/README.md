@@ -116,7 +116,13 @@ on the Python path and execs `python -m app.main`. The sync never installs the s
 (the template declares it `package = false`): it is imported from the bundle, so a bundle
 always runs its own copy. Because the sync runs against the
 *bundle's* lock, a bundle pinning other third-party versions than the baked ones still
-runs its own, as long as it can reach a package index. Routes
+runs its own, as long as it can reach a package index. `cryptography` and `grpcio` are the
+exceptions: the image takes no ready-made wheel of either (`UV_NO_BINARY_PACKAGE`), to keep
+their own non-FIPS OpenSSL out. `cryptography` always stays the image's FIPS build, whatever
+version the bundle's lock asks for: the template's `start_server.sh` leaves it in place, and
+a start script that syncs the lock as it is fails at start on another version. `grpcio` is
+not supported: the image holds no build of it, so a bundle whose tools need it fails at
+start and needs an environment built from the app's `Dockerfile` instead. Routes
 are automatically mounted under the deployment prefix — `drmcp` reads `URL_PREFIX` from
 the environment itself (`MCPServerConfig.mount_path`), so nothing needs to be passed to
 the server.
@@ -173,8 +179,8 @@ image on the template's versions that sync installs nothing; even when the bake 
 keeps a deployed bundle on its own pinned versions.
 
 When a template release changes a third-party version, its release pipeline refreshes
-both files, runs `./update_deps.sh` and opens this environment's PR, then waits for it to
-merge before it publishes the release. A release that changes only the template's own code
+both files, runs `./update_deps.sh` and opens this environment's PR. The release does not
+wait for it to merge. A release that changes only the template's own code
 needs no new version of this environment. By hand: copy `dr_mcp/mcp_core/pyproject.toml`
 and `dr_mcp/uv.lock` from one template commit and run `./update_deps.sh`.
 
