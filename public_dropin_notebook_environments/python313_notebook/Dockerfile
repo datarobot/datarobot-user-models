@@ -18,6 +18,7 @@ ARG GID=10101
 ARG CLI_VERSION=v0.27.0
 ARG GITHELPER_VERSION=v0.0.41
 ARG OPENCODE_VERSION=1.19.4
+ARG OPENCODE_DATAROBOT_SKILLS_VERSION=1.34.0
 
 ARG ENVIRONMENT_VERSION_ID
 ARG GIT_COMMIT
@@ -188,6 +189,7 @@ ARG CACHE_BUSTER
 ARG CLI_VERSION
 
 ARG OPENCODE_VERSION
+ARG OPENCODE_DATAROBOT_SKILLS_VERSION
 
 LABEL com.datarobot.repo-name="notebooks"
 LABEL com.datarobot.repo-sha=$GIT_COMMIT
@@ -235,9 +237,23 @@ RUN wget -qO /tmp/opencode-install.sh https://opencode.ai/install \
     && bash /tmp/opencode-install.sh --no-modify-path -v "$OPENCODE_VERSION" \
     && rm /tmp/opencode-install.sh
 
-# Pre-install datarobot skills for opencode
-RUN npx -y ai-agent-skills install datarobot-oss/datarobot-agent-skills --agent opencode \
-    && rm -rf /home/notebooks/.npm
+# Preinstall opencode plugin dependencies in ~/.opencode, so opencode doesn't install them on every
+# start
+# Preinstall the opencode-datarobot-skills plugin next to them. dr opencode loads it from
+# DR_OPENCODE_BUNDLED_PLUGIN and keeps user upgrades on ~/storage.
+RUN { [ -f /home/notebooks/.opencode/package.json ] || echo '{}' > /home/notebooks/.opencode/package.json; } \
+    && npm install --prefix /home/notebooks/.opencode --no-audit --no-fund --ignore-scripts --save-exact \
+        --cache /tmp/opencode-npm-cache \
+        "@opencode-ai/plugin@${OPENCODE_VERSION}" \
+        "opencode-datarobot-skills@${OPENCODE_DATAROBOT_SKILLS_VERSION}" \
+    && rm -rf /tmp/opencode-npm-cache
+
+ENV DR_OPENCODE_BUNDLED_PLUGIN=/home/notebooks/.opencode/node_modules/opencode-datarobot-skills
+
+# Preinstall opencode skills from the plugin above, so both share one pinned version.
+# dr opencode copies them to ~/storage on first launch; use a real copy, as it doesn't follow symlinks.
+RUN mkdir -p /home/notebooks/.config/opencode/skills \
+    && cp -r /home/notebooks/.opencode/node_modules/opencode-datarobot-skills/skills/. /home/notebooks/.config/opencode/skills/
 
 # Removing pip, setuptools & other misc. leftovers to avoid security scan reports
 RUN find $VENV_PATH/lib/python3.*/site-packages -name "pip-*.dist-info" -type d -exec rm -rf {} + \
