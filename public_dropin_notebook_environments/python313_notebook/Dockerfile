@@ -242,6 +242,8 @@ RUN wget -qO /tmp/opencode-install.sh https://opencode.ai/install \
 # Preinstall the opencode-datarobot-skills plugin next to them. dr opencode loads it from
 # DR_OPENCODE_BUNDLED_PLUGIN and keeps user upgrades on ~/storage.
 RUN { [ -f /home/notebooks/.opencode/package.json ] || echo '{}' > /home/notebooks/.opencode/package.json; } \
+    && npm pkg set --prefix /home/notebooks/.opencode --json \
+        'overrides={"cross-spawn":"7.1.1","zod":"4.6.6","toml":"5.0.1","@opencode-ai/plugin":{"effect":"4.0.0-beta.103"}}' \
     && npm install --prefix /home/notebooks/.opencode --no-audit --no-fund --ignore-scripts --save-exact \
         --cache /tmp/opencode-npm-cache \
         "@opencode-ai/plugin@${OPENCODE_VERSION}" \
