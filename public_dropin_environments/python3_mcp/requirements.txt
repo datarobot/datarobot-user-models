@@ -1,2 +1,3 @@
-datarobot==3.21.0
-datarobot-genai==0.29.72
+datarobot==3.20.0
+fastmcp==4.2.5
+mcp==2.3.0

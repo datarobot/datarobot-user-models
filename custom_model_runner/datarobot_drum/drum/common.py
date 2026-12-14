@@ -29,7 +29,7 @@ from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExport
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
 
 from opentelemetry._logs import set_logger_provider
-from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
+from opentelemetry.sdk._logs import LoggerProvider
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
 from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor
 
@@ -44,6 +44,14 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+# opentelemetry-sdk 1.46.0 removed its LoggingHandler, and opentelemetry-instrumentation-logging
+# ships the replacement only from 0.61b0. Environments that pin an older OpenTelemetry (such as
+# vLLM) have just the SDK one.
+try:
+    from opentelemetry.instrumentation.logging.handler import LoggingHandler
+except ImportError:
+    from opentelemetry.sdk._logs import LoggingHandler
 
 ctx_request_id = ContextVar("request_id")
 
@@ -159,6 +167,10 @@ class _ExcludeOtelLogsFilter(logging.Filter):
 
 
 def _setup_otel_logging(resource, multiprocessing=False):
+    # opentelemetry-instrument attaches its own LoggingHandler, which exports every record again.
+    root_logger = logging.getLogger()
+    for existing_handler in [h for h in root_logger.handlers if isinstance(h, LoggingHandler)]:
+        root_logger.removeHandler(existing_handler)
     logger_provider = LoggerProvider(resource=resource)
     set_logger_provider(logger_provider)
     exporter = OTLPLogExporter()
@@ -169,7 +181,7 @@ def _setup_otel_logging(resource, multiprocessing=False):
     handler = LoggingHandler(level=logging.DEBUG, logger_provider=logger_provider)
     # Remove own logs to avoid infinite recursion if endpoint is not available
     handler.addFilter(_ExcludeOtelLogsFilter())
-    logging.getLogger().addHandler(handler)
+    root_logger.addHandler(handler)
     return logger_provider
 
 

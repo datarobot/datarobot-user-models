@@ -7,21 +7,23 @@
 # publication of such source code.
 #
 # Serving-only execution environment for MCP servers. A deliberate narrowing of
-# python311_genai_agents: same base image and uv/lock toolchain, only the
-# `datarobot-genai[drmcp]` dependency line, and none of the Codespaces/Notebooks
-# runtime (no sshd, no Jupyter kernel gateway, no IPython extensions, no
-# monitoring agent, no DataRobot CLI).
+# python311_genai_agents: same base image and uv/lock toolchain, only the third-party
+# packages the DataRobot MCP template's server needs, and none of the
+# Codespaces/Notebooks runtime (no sshd, no Jupyter kernel gateway, no IPython
+# extensions, no monitoring agent, no DataRobot CLI). The server code itself is not in
+# this image: it travels with each deployment as source.
 #
 # The environment NAME is deliberately version-less ("[DataRobot] Python 3 MCP",
 # precedent: python3_genai_agents): the interpreter inside may move within the
-# Python 3 line (3.14 today) without renaming the environment or breaking the
+# Python 3 line (3.15 today) without renaming the environment or breaking the
 # consumers that reference it by name (af-component-datarobot-mcp defaults).
 #
 # This image ships NO start script of its own. The model bundle must provide
-# /opt/code/start_server.sh (af-component-datarobot-mcp's template ships the
-# reference implementation) -- that keeps the runtime `uv sync` of the USER'S
-# lock authoritative, so a bundle pinning a newer datarobot-genai than the one
-# baked here still runs its own version.
+# /opt/code/start_server.sh (the MCP template ships the reference
+# implementation) -- that keeps the runtime `uv sync` of the USER'S lock
+# authoritative, so a bundle pinning other third-party versions than the ones
+# baked here still runs its own. The bake follows the template's lock
+# (make update-deps), so that sync is a no-op for an up-to-date bundle.
 #
 # Two deployment surfaces, and each constrains this file:
 #
@@ -29,14 +31,17 @@
 #      which finds the baked venv via ${VENV_DIR}, delta-`uv sync`s the user's
 #      project into it, and execs `python -m app.main`.
 #   2. Workload API (code-to-workload) -- this image is the BASE for a generated
-#      Dockerfile that sets its own entrypoint and readiness probe. That path is
-#      why the ENTRYPOINT is explicitly CLEARED and no CMD is set (an inherited
+#      Dockerfile that builds a venv for the bundle with this image's uv (from the
+#      bundle's pyproject.toml and uv.lock alone) and sets its own entrypoint and
+#      readiness probe. That path is why the uv cache ships WARM (the build then
+#      needs no package index and no compiler), why the ENTRYPOINT is explicitly
+#      CLEARED and no CMD is set (an inherited
 #      entrypoint is prefixed to the generated one and fails immediately -- see
 #      the note at the bottom of this file), and why ${VENV_PATH}/bin is
 #      on PATH at image level so a bare `python`/`fastmcp` entrypoint resolves
 #      without sourcing an activate script.
 
-ARG PYTHON_VERSION=3.14
+ARG PYTHON_VERSION=3.15
 ARG WORKDIR=/etc/system/mcp
 ARG VENV_PATH=${WORKDIR}/.venv
 ARG UNAME=mcp
@@ -59,9 +64,12 @@ ARG UV_CACHE_DIR
 USER root
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-# git is here because a user project's `uv sync` may resolve a git dependency.
+# uv only: start_server.sh runs `uv sync` at container start. No git and no curl:
+# nothing at runtime uses them, and they pull in libcurl, expat and pcre2, which
+# regularly need CVE rebuilds. A bundle whose lock pins a git dependency must
+# publish that package as a wheel to deploy on this environment.
 # hadolint ignore=DL3018,DL3059
-RUN apk add --no-cache uv git curl
+RUN apk add --no-cache uv
 
 # Assert the uv version floor. Wolfi carries only the newest uv, so the `apk add` above
 # cannot be pinned and the version floats with the apk index. pyproject.toml declares
@@ -81,7 +89,6 @@ RUN set -- $(uv --version) && v="$2" && oifs=$IFS && IFS=. && set -- $v && maj="
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONPYCACHEPREFIX=/tmp/.python_cache \
     UV_COMPILE_BYTECODE=1 \
     VENV_PATH=${VENV_PATH} \
     PIP_NO_CACHE_DIR=1
@@ -95,9 +102,11 @@ WORKDIR ${WORKDIR}
 RUN addgroup -g "$GID" "$UNAME" && \
     adduser -D -u "$UID" -G "$UNAME" -s /bin/bash "$UNAME"
 
+# The uv cache directory is writable by every user: the bundle's `uv sync` at container
+# start runs as UID 1000, which is neither the build user nor root.
 RUN chown -R "$UNAME:$UNAME" ${WORKDIR} ${VENV_PATH} \
   && mkdir -p "${UV_CACHE_DIR}" \
-  && chown -R "$UNAME:$UNAME" "${UV_CACHE_DIR}"
+  && chmod 777 "${UV_CACHE_DIR}"
 
 # Set after root `uv venv` / chown so Kaniko/BuildKit: `uv sync` as $UNAME does not inherit a
 # root-owned ${UV_CACHE_DIR} (see sdists-v9/.git permission denied).
@@ -124,19 +133,33 @@ LABEL com.datarobot.repo-sha=$GIT_COMMIT
 
 COPY --chown=${UID}:${GID} ./pyproject.toml ${WORKDIR}/pyproject.toml
 COPY --chown=${UID}:${GID} ./uv.lock ${WORKDIR}/uv.lock
+# The list of what the MCP server code needs (no code): the lock names this folder as
+# the source of that list (`package = false`: uv installs the list, never the package).
+COPY --chown=${UID}:${GID} ./mcp_core/pyproject.toml ${WORKDIR}/mcp_core/pyproject.toml
 
 WORKDIR ${WORKDIR}
 
-# Bakes the dependency set into ${VENV_PATH} (which Workload API entrypoints resolve
-# through PATH) and, just as importantly, warms ${UV_CACHE_DIR} so the custom-model
-# `uv sync` at container start resolves from cache instead of the network.
+# Bakes the dependency set twice over, for the two ways DataRobot uses this image:
+# - into ${VENV_PATH}, compiled to bytecode: a custom model's start script syncs its
+#   bundle's lock into this venv, and finds nothing to install when the lock matches;
+# - into the uv cache: the Workload API's generated Dockerfile builds a fresh venv from
+#   the bundle's lock with this image's uv, and with a warm cache that needs no package
+#   index and no compiler (the cache holds the cryptography built here).
+# UV_LINK_MODE=hardlink for this one sync: the venv's files are links to the cache's, so
+# the layer stores each file once. The chown and chmod stay in this RUN for the same
+# reason: in a later layer they would copy every file.
+# Third-party packages only: the MCP server code is not part of this image (see
+# `package = false` in pyproject.toml). Each deployment brings it as source and imports
+# it from its own folder, so the image needs a new version only when a third-party
+# package changes.
 # FIPS 140-3 (INF-1350): cryptography and grpcio build from source against the image's
 # OpenSSL (no-binary-package in pyproject.toml). The toolchain (gcc is already in the image)
 # and the cargo home are added and removed in this one RUN so they don't ship in a layer;
 # it runs as root for apk, so the venv and uv cache are handed back to ${UNAME} at the end.
 # GRPC_PYTHON_BUILD_SYSTEM_*: grpcio links the system libssl and zlib instead of its bundled
 # BoringSSL and zlib. grpcio 1.85.x compiles against OpenSSL 4 without patches; 1.86.0 does not
-# (grpc/grpc#44051), hence the <1.86 cap in pyproject.toml.
+# (grpc/grpc#44051). The set this image holds has no grpcio, so pyproject.toml carries no cap;
+# one is needed there (<1.86) if the lock ever brings grpcio in before that is fixed.
 # -fdelete-null-pointer-checks: the image's gcc wrapper adds -fno-delete-null-pointer-checks
 # (openssf.spec), which makes `function_pointer == nullptr` non-constant and breaks
 # grpcio 1.85's bundled abseil (hash_policy_traits.h: "is not a constant expression").
@@ -146,31 +169,56 @@ RUN apk add --no-cache rust openssl-dev zlib-dev && \
     CARGO_HOME=/tmp/cargo \
     CFLAGS=-fdelete-null-pointer-checks CXXFLAGS=-fdelete-null-pointer-checks \
     GRPC_PYTHON_BUILD_SYSTEM_OPENSSL=1 GRPC_PYTHON_BUILD_SYSTEM_ZLIB=1 \
-    uv sync --frozen && \
+    UV_LINK_MODE=hardlink uv sync --frozen && \
     apk del --no-cache rust openssl-dev zlib-dev && \
     rm -rf /tmp/cargo && \
     chown -R ${UID}:${GID} ${VENV_PATH} ${UV_CACHE_DIR} && \
-    chmod -R 777 ${VENV_PATH}
+    chmod -R 777 ${VENV_PATH} ${UV_CACHE_DIR}
 
-# FIPS validation: the provider's self-test, then cryptography and grpcio on the image's
-# OpenSSL 4 (a wheel with its own OpenSSL or BoringSSL would fail here).
+# FIPS 140-3: drop OpenSSL's legacy provider from the image's config (SUB-213). With it
+# active, MD5 and MD4 are served for security use. default_properties = fips=yes stays,
+# so plain fetches resolve to the FIPS provider. The MCP template's own image uses the same script.
+# Every `apk` command goes above this step: apk reads its package index through that
+# provider, and fails with "cryptographic library error" once it is gone.
+COPY fix-openssl-cnf.sh /tmp/fix-openssl-cnf.sh
+RUN sh /tmp/fix-openssl-cnf.sh /etc/ssl/openssl.cnf && rm /tmp/fix-openssl-cnf.sh
+
+# cryptography loads OpenSSL's legacy provider on import unless this is set.
+# UV_NO_BINARY_PACKAGE: a later `uv sync` (a deploy syncing its own lock at start) never
+# installs the PyPI wheel of these, which carries its own non-FIPS OpenSSL. The template's
+# start_server.sh leaves the cryptography built here in place, whatever version the lock
+# asks for. A sync that does not, and any bundle that needs grpcio (not held here), fails
+# at start.
+ENV CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1 \
+    UV_NO_BINARY_PACKAGE="cryptography grpcio"
+
+# FIPS validation: the provider's self-test, FIPS mode on with MD5 refused for security use,
+# then cryptography (without the legacy provider) and, when the lock has it, grpcio on the
+# image's OpenSSL 4 (a wheel with its own OpenSSL or BoringSSL would fail here).
+# grpcio is optional: datarobot-genai-mcp exports OpenTelemetry over HTTP only.
 RUN /usr/bin/openssl-fips-test && \
+    ${VENV_PATH}/bin/python -B -c "import _hashlib, hashlib; assert _hashlib.get_fips_mode(); hashlib.md5(usedforsecurity=False)" && \
+    ! ${VENV_PATH}/bin/python -B -c "import hashlib; hashlib.md5()" 2>/dev/null && \
+    ${VENV_PATH}/bin/python -B -c "from cryptography.hazmat.bindings._rust import openssl; assert not openssl._legacy_provider_loaded, 'legacy provider loaded'" && \
     ${VENV_PATH}/bin/python -B -c "from cryptography.hazmat.backends.openssl.backend import backend; assert backend._fips_enabled, 'cryptography is not on the FIPS provider'; print('cryptography FIPS: ok')" && \
-    ${VENV_PATH}/bin/python -B -c "import glob, grpc; so = glob.glob(grpc.__path__[0] + '/_cython/cygrpc*.so'); assert so and b'libssl.so.4' in open(so[0], 'rb').read(), 'grpcio does not link the system libssl.so.4'; print('grpcio system OpenSSL: ok')"
+    ${VENV_PATH}/bin/python -B -c "import glob, importlib.util; spec = importlib.util.find_spec('grpc'); so = glob.glob(spec.submodule_search_locations[0] + '/_cython/cygrpc*.so') if spec else []; assert spec is None or (so and b'libssl.so.4' in open(so[0], 'rb').read()), 'grpcio does not link the system libssl.so.4'; print('grpcio system OpenSSL: ok' if spec else 'grpcio: not installed')"
 
 # FIPS 140-3 (INF-1349): halt any Python process when the crypto module fails, at startup and
 # periodically. Same files as python3_genai_agents (ALIFE-334); see fips/sitecustomize.py.
 # After the build steps above, so they don't run under the guard.
 COPY ./fips /etc/datarobot-fips/
-ENV PYTHONPATH="/etc/datarobot-fips"
+# DATAROBOT_FIPS_ENFORCE=true: the guard also halts when OpenSSL is not in FIPS mode.
+ENV PYTHONPATH="/etc/datarobot-fips" \
+    DATAROBOT_FIPS_ENFORCE=true
 
 USER root
 # Custom model deployments and workloads run as securityContext.runAsUser: 1000, which is
-# neither the build user nor root -- grant the uv cache (and /opt, where the bundle's
-# start script may fall back to a project-local venv) to all users to avoid access errors.
-# /opt/code is where the platform unpacks the custom-model bundle.
+# neither the build user nor root -- grant /opt (where the bundle's start script may fall
+# back to a project-local venv) to all users to avoid access errors. /opt/code is where
+# the platform unpacks the custom-model bundle. (The uv cache was made readable and
+# writable by every user in the RUN that filled it: root's uv leaves folders only root
+# can open, and the bundle's `uv sync` at start runs as uid 1000.)
 RUN mkdir -p /opt/code && chmod a+rwx /opt /opt/code
-RUN chmod -R 777 "${UV_CACHE_DIR}"
 
 # No start script is baked here on purpose: the bundle must ship its own
 # /opt/code/start_server.sh (see the header note), which the platform invokes for
