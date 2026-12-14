@@ -206,9 +206,10 @@ RUN /usr/bin/openssl-fips-test \
   && python3 -Bc "from cryptography.hazmat.backends.openssl.backend import backend; assert backend._fips_enabled, 'cryptography is not on the FIPS provider'" \
   && python3 -Bc "import sys; sys.path.insert(0, '/etc/datarobot-fips'); import fips_guard; lib = fips_guard.grpc_tls_library(); assert lib == 'openssl', f'grpcio TLS library is {lib}'"
 
-# opencv must import and carry no FFmpeg (libavcodec and friends), or the scanners flag it again.
+# opencv must import and carry no FFmpeg, or the scanners flag it again. Match FFmpeg's own library names:
+# a bare libav* also matches libavif, the AVIF codec that Pillow bundles.
 RUN python3 -Bc "import cv2, re; info = cv2.getBuildInformation(); assert not re.search(r'FFMPEG:\s+YES', info), 'opencv was built with FFmpeg'" \
-  && ! find ${VENV_PATH}/lib -name 'libav*.so*' -o -name 'libsw*.so*' | grep .
+  && test -z "$(find "${VENV_PATH}/lib" \( -name 'libavcodec*' -o -name 'libavformat*' -o -name 'libavutil*' -o -name 'libswscale*' -o -name 'libswresample*' \))"
 
 # Install DR CLI; the version check fails the build if the binary does not match CLI_VERSION
 RUN wget -q https://github.com/datarobot-oss/cli/releases/download/"$CLI_VERSION"/dr_"$CLI_VERSION"_Linux_x86_64.tar.gz \
