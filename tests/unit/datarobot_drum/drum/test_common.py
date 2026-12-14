@@ -1,3 +1,4 @@
+import logging
 import os
 
 from unittest.mock import patch
@@ -7,7 +8,10 @@ import json
 import types
 from unittest import mock
 import pytest
+from opentelemetry.sdk.resources import Resource
 
+from datarobot_drum.drum.common import LoggingHandler
+from datarobot_drum.drum.common import _setup_otel_logging
 from datarobot_drum.drum.common import setup_otel
 from datarobot_drum.drum.common import extract_chat_request_attributes
 from datarobot_drum.drum.common import extract_chat_response_attributes
@@ -17,6 +21,12 @@ from datarobot_drum.drum.common import iter_stream_with_span
 from datarobot_drum import RuntimeParameters
 
 from datarobot_drum.runtime_parameters.runtime_parameters_schema import RuntimeParameterTypes
+
+try:
+    from opentelemetry.sdk._logs.export import InMemoryLogRecordExporter
+except ImportError:
+    # Older opentelemetry-sdk releases, such as the 1.38 that vLLM pins, use the old name.
+    from opentelemetry.sdk._logs.export import InMemoryLogExporter as InMemoryLogRecordExporter
 
 
 @pytest.fixture
@@ -88,6 +98,38 @@ class TestOtel:
         ):
             result = setup_otel(RuntimeParameters, options)
             assert result == ("tracer", "metrics", "logger")
+
+    def test_setup_otel_logging_exports_python_log_records(self):
+        exporter = InMemoryLogRecordExporter()
+        root_logger = logging.getLogger()
+        handlers_before = list(root_logger.handlers)
+        with mock.patch("datarobot_drum.drum.common.OTLPLogExporter", return_value=exporter):
+            logger_provider = _setup_otel_logging(resource=Resource.create(), multiprocessing=True)
+        try:
+            logging.getLogger("drum_test").warning("hello from the model")
+            logging.getLogger("opentelemetry.drum_test").warning("dropped by the filter")
+        finally:
+            for handler in set(root_logger.handlers) - set(handlers_before):
+                root_logger.removeHandler(handler)
+            logger_provider.shutdown()
+
+        bodies = [log.log_record.body for log in exporter.get_finished_logs()]
+        assert bodies == ["hello from the model"]
+
+    def test_setup_otel_logging_replaces_handler_attached_by_auto_instrumentation(self):
+        instrumentor_handler = LoggingHandler()
+        root_logger = logging.getLogger()
+        handlers_before = list(root_logger.handlers)
+        root_logger.addHandler(instrumentor_handler)
+        with mock.patch("datarobot_drum.drum.common.OTLPLogExporter"):
+            logger_provider = _setup_otel_logging(resource=Resource.create(), multiprocessing=True)
+        otel_handlers = [h for h in root_logger.handlers if isinstance(h, LoggingHandler)]
+        for handler in set(root_logger.handlers) - set(handlers_before):
+            root_logger.removeHandler(handler)
+        logger_provider.shutdown()
+
+        assert len(otel_handlers) == 1
+        assert otel_handlers[0] is not instrumentor_handler
 
 
 class TestChatRequestAttributes:
