@@ -162,10 +162,10 @@ ARG UNAME
 ARG WORKDIR
 ARG VENV_PATH
 
-# Toolchain to build cryptography and grpcio from source against the image's FIPS OpenSSL. This stage
-# is discarded, so rust and the headers never reach the kernel image.
+# Toolchain to build cryptography, grpcio and opencv from source (see the --no-binary lines in
+# requirements.txt). This stage is discarded, so the toolchain and headers never reach the kernel image.
 USER root
-RUN apk update && apk add --no-cache rust openssl-dev && rm -rf /var/cache/apk/
+RUN apk update && apk add --no-cache rust openssl-dev cmake make && rm -rf /var/cache/apk/
 USER $UNAME
 
 COPY ./kernel.json ${VENV_PATH}/share/jupyter/kernels/python3/
@@ -173,7 +173,9 @@ COPY ./requirements.txt ${WORKDIR}/
 # Links grpcio to the system libssl instead of its bundled BoringSSL.
 ENV GRPC_PYTHON_BUILD_SYSTEM_OPENSSL=1
 # Chainguard sets -fno-delete-null-pointer-checks, which breaks the abseil compile inside grpcio.
-RUN CXXFLAGS=-fdelete-null-pointer-checks pip3 install --no-cache-dir -r ${WORKDIR}/requirements.txt \
+# WITH_FFMPEG=OFF keeps opencv FFmpeg-free even if a later base image ships FFmpeg headers.
+RUN CXXFLAGS=-fdelete-null-pointer-checks CMAKE_ARGS="-DWITH_FFMPEG=OFF" CMAKE_BUILD_PARALLEL_LEVEL="$(nproc)" \
+  pip3 install --no-cache-dir -r ${WORKDIR}/requirements.txt \
   && rm ${WORKDIR}/requirements.txt
 
 FROM base AS kernel
@@ -203,6 +205,11 @@ COPY --from=builder --chown=$UNAME $WORKDIR $WORKDIR
 RUN /usr/bin/openssl-fips-test \
   && python3 -Bc "from cryptography.hazmat.backends.openssl.backend import backend; assert backend._fips_enabled, 'cryptography is not on the FIPS provider'" \
   && python3 -Bc "import sys; sys.path.insert(0, '/etc/datarobot-fips'); import fips_guard; lib = fips_guard.grpc_tls_library(); assert lib == 'openssl', f'grpcio TLS library is {lib}'"
+
+# opencv must import and carry no FFmpeg, or the scanners flag it again. Match FFmpeg's own library names:
+# a bare libav* also matches libavif, the AVIF codec that Pillow bundles.
+RUN python3 -Bc "import cv2, re; info = cv2.getBuildInformation(); assert not re.search(r'FFMPEG:\s+YES', info), 'opencv was built with FFmpeg'" \
+  && test -z "$(find "${VENV_PATH}/lib" \( -name 'libavcodec*' -o -name 'libavformat*' -o -name 'libavutil*' -o -name 'libswscale*' -o -name 'libswresample*' \))"
 
 # Install DR CLI; the version check fails the build if the binary does not match CLI_VERSION
 RUN wget -q https://github.com/datarobot-oss/cli/releases/download/"$CLI_VERSION"/dr_"$CLI_VERSION"_Linux_x86_64.tar.gz \
