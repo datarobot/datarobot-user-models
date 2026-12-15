@@ -10,6 +10,9 @@ scikeras
 # pinned to >= 3.15.1 because pip-compile downgrades to 3.14.0
 h5py>=3.15.1
 urllib3>=2.7.0
+# grpcio 1.86.0 does not compile against OpenSSL 4.0 (X509_get_subject_name now returns a const
+# X509_NAME* in src/core/tsi/ssl_transport_security_utils.cc).
+grpcio<1.86
 --no-binary cryptography
 --no-binary grpcio
 # Built from source so the image's FreeType and the system Brotli 1.2.1 are used instead of
