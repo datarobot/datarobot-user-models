@@ -43,6 +43,10 @@ CI normally does this for you: it pushes a commit named `[auto] Update versions 
 That commit sets a new `environmentVersionId` and updates the tags in `env_info.json` that contain it.
 Do not edit these values by hand (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
+Before you push, merge the latest `master` into your branch.
+If `master` changed this environment's `env_info.json` after your branch was created (for example, through the weekly version bump), the version-bump check mistakes that difference for your own bump and skips it.
+The build then re-pushes the old tag with your new sources, which overwrites the image already published under that tag.
+
 Before you merge, check that:
 
 1. the pull request has the `[auto] Update versions and dependencies` commit, and

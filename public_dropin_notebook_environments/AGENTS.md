@@ -13,12 +13,14 @@ Read [README.md](README.md) (how images are built and published) and [CONTRIBUTI
 
 ## Changing an environment
 
-1. Edit the `Dockerfile` or `requirements.txt` for the environment.
-2. Do not edit `environmentVersionId` or the id-embedded `tags` in `env_info.json`.
+1. Merge the latest `master` into your branch before you push.
+   If `master` changed this environment's `env_info.json` after you branched, the version-bump check skips the bump.
+2. Edit the `Dockerfile` or `requirements.txt` for the environment.
+3. Do not edit `environmentVersionId` or the id-embedded `tags` in `env_info.json`.
    CI pushes an `[auto] Update versions and dependencies` commit to the pull request branch.
-3. After pushing, confirm that commit exists and that the `ExecEnv Build` check for your environment passed.
+4. After pushing, confirm that commit exists and that the `ExecEnv Build` check for your environment passed.
    If the commit is missing, no new image tag will be published. Say so in the pull request instead of merging.
-4. If you must bump by hand, use `tools/env_version_update.py --file <env_info.json>`, then replace the old id in `tags`.
+5. If you must bump by hand, use `tools/env_version_update.py --file <env_info.json>`, then replace the old id in `tags`.
    The script does not update `tags`.
 
 ## Keep the repository public-safe
