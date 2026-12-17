@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+#### [1.18.3] - 2026-12-16
+##### Fixed
+- DRUM failed at import with `ModuleNotFoundError: No module named 'six'` on fresh installs. `datarobot_drum/drum/model_metadata.py` imported `six` without DRUM declaring it, and `six` stopped arriving transitively once `botocore` 1.45.0 allowed `python-dateutil` 4.0.0, which no longer depends on `six`. DRUM no longer uses `six`. DRUM 1.18.2 and earlier still fail in such environments: install them with `pip install datarobot-drum six`.
+
 #### [1.18.2] - 2026-12-14
 ##### Fixed
 - DRUM failed at import with `opentelemetry-sdk` 1.46.0 and later, which removed `LoggingHandler` from `opentelemetry.sdk._logs`. DRUM now takes `LoggingHandler` from `opentelemetry-instrumentation-logging` 0.61b0 or later, and falls back to the SDK's own handler in environments that pin an older OpenTelemetry. DRUM 1.18.1 and earlier still fail with 1.46: install them with `pip install datarobot-drum "opentelemetry-sdk<1.46"`.
