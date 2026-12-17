@@ -47,11 +47,11 @@ pipeline:
                       }
 
                       get_changed_envs() {
-                        local target_ref="${1:?Target branch required}"
+                        local base_ref="${1:?Base commit required}"
                         local env=''      # Environment name buf
                         local reporoot='' # Absolute path to top level of repo
                         reporoot="$(git rev-parse --show-toplevel)"
-                        source /usr/local/bin/git.changed-files.sh "${target_ref}"
+                        source /usr/local/bin/git.changed-files.sh "${base_ref}"
                         for i in "${FILES_A[@]}" "${FILES_M[@]}" "${FILES_R[@]}"; do
                           # Repo structure is <public_dropin*>/<env>/files
                           # Since an exec env directory could be multiple directories deep, we have
@@ -67,6 +67,26 @@ pipeline:
                           # dir was modified, so skip that too.
                           printf '%s\n' "${toptwo}"
                         done | sort | uniq
+                      }
+
+                      # Print the commit where this branch diverged from the target branch.
+                      # Changed-file detection and the env_info.json bump check both use it.
+                      # Comparing against the tip of the target would read commits that landed
+                      # there after this branch was created as this branch's own changes.
+                      resolve_merge_base() {
+                        local target_ref="${1:?Target branch required}"
+                        local target_commit=''
+                        # The target may exist only as origin/<branch> in this fresh clone, for example when the
+                        # PR is based on another feature branch.
+                        if git rev-parse -q --verify "${target_ref}^{commit}" >/dev/null; then
+                          target_commit="${target_ref}"
+                        elif git rev-parse -q --verify "origin/${target_ref}^{commit}" >/dev/null; then
+                          target_commit="origin/${target_ref}"
+                        else
+                          printf 'Cannot resolve target ref %s locally or on origin\n' "${target_ref}" >&2
+                          return 1
+                        fi
+                        git merge-base "${target_commit}" HEAD
                       }
 
                       notify_exit() {
@@ -93,9 +113,13 @@ pipeline:
                       git clone "https://github.com/datarobot/datarobot-user-models.git"
                       cd datarobot-user-models
                       git checkout "${SOURCE_REF}"
-                      # Idempotence check. skip pipeline if any branch commits match our message,
-                      # otherwise we'll end up in an infinite loop of self-triggering pushes.
-                      if git log "^${TARGET_REF}" HEAD --pretty=%s | grep -q "${message//[/\\[}"; then
+                      # Idempotence check. Skip only when HEAD is our own commit: that push is what
+                      # triggered this run, and running again would loop forever. An earlier commit
+                      # of ours lower in the branch must not block later runs, or environments
+                      # changed by later pushes would never get a version bump. The per-environment
+                      # check below keeps an environment from being bumped twice.
+                      if [ "$(git log -1 --pretty=%s)" = "${message}" ]; then
+                        printf 'HEAD is the "%s" commit, nothing to do.\n' "${message}"
                         exit 0
                       fi
 
@@ -112,8 +136,11 @@ pipeline:
                       DRVER="$(/usr/local/bin/github.getfile.sh datarobot/DataRobot config/RELEASE_VERSION ${TARGET_REF})"
                       printf 'Current DataRobot release version: %s\n' "${DRVER}"
 
+                      MERGE_BASE="$(resolve_merge_base "${TARGET_REF}")"
+                      printf 'Merge base with %s: %s\n' "${TARGET_REF}" "${MERGE_BASE}"
+
                       # Get list of changed environments
-                      CHANGED_ENVS=("$(get_changed_envs "${TARGET_REF}")")
+                      CHANGED_ENVS=("$(get_changed_envs "${MERGE_BASE}")")
                       printf 'Changed Environments:\n'
                       printf '* %s\n' ${CHANGED_ENVS[@]}
 
@@ -130,10 +157,9 @@ pipeline:
                         # If an environment is in the changed_envs list, _something_ changed and its
                         # env version id likely needs to be bumped for the rebuild.
                         # Update version id if user changed files but did not update this.
-                        # Compare against the merge base (three dots), not the tip of the target
-                        # branch. If the target branch changed env_info.json after this branch was
-                        # created, a two-dot diff shows that change as ours and wrongly skips the bump.
-                        if ! git diff -U0 "${TARGET_REF}...HEAD" -- env_info.json | grep -n 'environmentVersionId'; then
+                        # Diff from MERGE_BASE so changes that landed on the target after this
+                        # branch was created are not mistaken for the author's own bump.
+                        if ! git diff -U0 "${MERGE_BASE}" HEAD -- env_info.json | grep -n 'environmentVersionId'; then
                           /usr/local/bin/env_info.bump-version.sh
                         fi
                         # Update datarobot version if needed

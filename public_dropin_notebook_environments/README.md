@@ -43,6 +43,9 @@ CI normally does this for you: it pushes a commit named `[auto] Update versions 
 That commit sets a new `environmentVersionId` and updates the tags in `env_info.json` that contain it.
 Do not edit these values by hand (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
+The check runs again after each push you make.
+An environment you first change in a later push gets its own bump then, and an environment that already has a bump in your branch is not bumped a second time.
+
 Before you push, merge the latest `master` into your branch.
 The version-bump pipeline definition runs from your branch, so this also picks up the current one.
 Older definitions compared your branch with the tip of `master` instead of its merge base.
