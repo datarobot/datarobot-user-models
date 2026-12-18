@@ -242,8 +242,7 @@ RUN curl -fsSLo /tmp/pulumi-datarobot.tar.gz "https://github.com/datarobot-commu
     && rm /tmp/pulumi-datarobot.tar.gz \
     && chmod -R a+rX "$PULUMI_HOME"
 
-# Install opencode CLI from its GitHub release. https://opencode.ai/install now installs
-# opencode 2.x only and fails for 1.x versions.
+# Install opencode CLI
 RUN wget -qO /tmp/opencode.tar.gz "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
     && echo "${OPENCODE_SHA256}  /tmp/opencode.tar.gz" > /tmp/opencode.tar.gz.sha256 \
     && sha256sum -c /tmp/opencode.tar.gz.sha256 \
