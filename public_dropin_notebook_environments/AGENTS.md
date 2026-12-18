@@ -13,8 +13,8 @@ Read [README.md](README.md) (how images are built and published) and [CONTRIBUTI
 
 ## Changing an environment
 
-1. Merge the latest `master` into your branch before you push.
-   If `master` changed this environment's `env_info.json` after you branched, the version-bump check skips the bump.
+1. Merge the latest `master` into your branch before you push, so the branch carries the current version-bump pipeline definition.
+   Older definitions skip the bump when `master` changed this environment's `env_info.json` after you branched.
 2. Edit the `Dockerfile` or `requirements.txt` for the environment.
 3. Do not edit `environmentVersionId` or the id-embedded `tags` in `env_info.json`.
    CI pushes an `[auto] Update versions and dependencies` commit to the pull request branch.
