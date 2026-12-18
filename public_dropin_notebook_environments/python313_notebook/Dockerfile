@@ -18,6 +18,8 @@ ARG GID=10101
 ARG CLI_VERSION=v0.22.0
 ARG GITHELPER_VERSION=v0.0.39
 ARG OPENCODE_VERSION=1.19.4
+# sha256 of opencode-linux-x64.tar.gz for OPENCODE_VERSION; update both together
+ARG OPENCODE_SHA256=849bd6b3d959a1d2ef200ed1634a51c79a45ca236aa26665d75debd694805cce
 
 ARG ENVIRONMENT_VERSION_ID
 ARG GIT_COMMIT
@@ -189,6 +191,7 @@ ARG CACHE_BUSTER
 ARG CLI_VERSION
 
 ARG OPENCODE_VERSION
+ARG OPENCODE_SHA256
 
 LABEL com.datarobot.repo-name="notebooks"
 LABEL com.datarobot.repo-sha=$GIT_COMMIT
@@ -236,10 +239,14 @@ RUN curl -fsSLo /tmp/pulumi-datarobot.tar.gz "https://github.com/datarobot-commu
     && rm /tmp/pulumi-datarobot.tar.gz \
     && chmod -R a+rX "$PULUMI_HOME"
 
-# Install opencode CLI
-RUN wget -qO /tmp/opencode-install.sh https://opencode.ai/install \
-    && bash /tmp/opencode-install.sh --no-modify-path -v "$OPENCODE_VERSION" \
-    && rm /tmp/opencode-install.sh
+# Install opencode CLI from its GitHub release. https://opencode.ai/install now installs
+# opencode 2.x only and fails for 1.x versions.
+RUN wget -qO /tmp/opencode.tar.gz "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
+    && echo "${OPENCODE_SHA256}  /tmp/opencode.tar.gz" > /tmp/opencode.tar.gz.sha256 \
+    && sha256sum -c /tmp/opencode.tar.gz.sha256 \
+    && mkdir -p /home/notebooks/.opencode/bin \
+    && tar -xzf /tmp/opencode.tar.gz -C /home/notebooks/.opencode/bin \
+    && rm /tmp/opencode.tar.gz /tmp/opencode.tar.gz.sha256
 
 # Pre-install datarobot skills for opencode
 RUN npx -y ai-agent-skills install datarobot-oss/datarobot-agent-skills --agent opencode \
