@@ -43,9 +43,14 @@ CI normally does this for you: it pushes a commit named `[auto] Update versions 
 That commit sets a new `environmentVersionId` and updates the tags in `env_info.json` that contain it.
 Do not edit these values by hand (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
+The check runs again after each push you make.
+An environment you first change in a later push gets its own bump then, and an environment that already has a bump in your branch is not bumped a second time.
+
 Before you push, merge the latest `master` into your branch.
-If `master` changed this environment's `env_info.json` after your branch was created (for example, through the weekly version bump), the version-bump check mistakes that difference for your own bump and skips it.
-The build then re-pushes the old tag with your new sources, which overwrites the image already published under that tag.
+The version-bump pipeline definition runs from your branch, so this also picks up the current one.
+Older definitions compared your branch with the tip of `master` instead of its merge base.
+With those, if `master` changed this environment's `env_info.json` after you branched (for example, through the weekly version bump), the check mistook that difference for your own bump and skipped it.
+The build then re-pushed the old tag with your new sources, which overwrote the image already published under that tag.
 
 Before you merge, check that:
 
