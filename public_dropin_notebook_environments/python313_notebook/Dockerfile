@@ -18,6 +18,8 @@ ARG GID=10101
 ARG CLI_VERSION=v0.27.2
 ARG GITHELPER_VERSION=v0.0.41
 ARG OPENCODE_VERSION=1.19.4
+# sha256 of opencode-linux-x64.tar.gz for OPENCODE_VERSION; update both together
+ARG OPENCODE_SHA256=849bd6b3d959a1d2ef200ed1634a51c79a45ca236aa26665d75debd694805cce
 ARG OPENCODE_DATAROBOT_SKILLS_VERSION=1.34.0
 
 ARG ENVIRONMENT_VERSION_ID
@@ -191,6 +193,7 @@ ARG CACHE_BUSTER
 ARG CLI_VERSION
 
 ARG OPENCODE_VERSION
+ARG OPENCODE_SHA256
 ARG OPENCODE_DATAROBOT_SKILLS_VERSION
 
 LABEL com.datarobot.repo-name="notebooks"
@@ -240,9 +243,12 @@ RUN curl -fsSLo /tmp/pulumi-datarobot.tar.gz "https://github.com/datarobot-commu
     && chmod -R a+rX "$PULUMI_HOME"
 
 # Install opencode CLI
-RUN wget -qO /tmp/opencode-install.sh https://opencode.ai/install \
-    && bash /tmp/opencode-install.sh --no-modify-path -v "$OPENCODE_VERSION" \
-    && rm /tmp/opencode-install.sh
+RUN wget -qO /tmp/opencode.tar.gz "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-linux-x64.tar.gz" \
+    && echo "${OPENCODE_SHA256}  /tmp/opencode.tar.gz" > /tmp/opencode.tar.gz.sha256 \
+    && sha256sum -c /tmp/opencode.tar.gz.sha256 \
+    && mkdir -p /home/notebooks/.opencode/bin \
+    && tar -xzf /tmp/opencode.tar.gz -C /home/notebooks/.opencode/bin \
+    && rm /tmp/opencode.tar.gz /tmp/opencode.tar.gz.sha256
 
 # Preinstall opencode plugin dependencies in ~/.opencode, so opencode doesn't install them on every
 # start
