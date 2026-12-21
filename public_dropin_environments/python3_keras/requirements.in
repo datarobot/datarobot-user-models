@@ -18,3 +18,9 @@ grpcio<1.86
 # Built from source so the image's FreeType and the system Brotli 1.2.1 are used instead of
 # the libbrotlidec 1.2.0 bundled in the PyPI wheel (CVE-2026-111497).
 --no-binary pillow
+# Patch rebuild: keep python-dateutil on 2.x. 4.0 changes parsing and tz results, breaks pandas<3
+# timezones, and drops six, which datarobot-drum 1.18.2 imports without declaring.
+python-dateutil<3
+# datarobot-mlops now ships meteorjson instead of orjson (orjson CVEs). The orjson extra keeps
+# `import orjson` working for custom models that relied on it, served by the patched meteorjson.
+meteorjson[orjson]
