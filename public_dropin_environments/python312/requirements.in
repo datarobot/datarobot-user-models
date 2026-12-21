@@ -4,3 +4,9 @@ datarobot-drum
 # the libbrotlidec 1.2.0 bundled in the PyPI wheel (CVE-2026-111497).
 --no-binary pillow
 urllib3>=2.7.0
+# datarobot-drum 1.18.2 imports six without declaring it, and python-dateutil 4.0.0 no longer pulls it in.
+# Drop once a drum release without the six import (#2672) is on PyPI.
+six
+# datarobot-mlops now ships meteorjson instead of orjson (orjson CVEs). The orjson extra keeps
+# `import orjson` working for custom models that relied on it, served by the patched meteorjson.
+meteorjson[orjson]
