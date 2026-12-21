@@ -57,6 +57,7 @@ opentelemetry-sdk==1.45.2
 opentelemetry-semantic-conventions==0.66b2
 opentelemetry-util-http==0.66b2
 meteorjson==3.13.0
+meteorjson-orjson==0.1.0
 packaging==26.3
 pandas==3.1.0
 pillow==13.0.0

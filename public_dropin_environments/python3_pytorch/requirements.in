@@ -3,3 +3,6 @@ torch
 scikit-learn
 pandas<3.0.0
 urllib3>=2.7.0
+# datarobot-mlops now ships meteorjson instead of orjson (orjson CVEs). The orjson extra keeps
+# `import orjson` working for custom models that relied on it, served by the patched meteorjson.
+meteorjson[orjson]
