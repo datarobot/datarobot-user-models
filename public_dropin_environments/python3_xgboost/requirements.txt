@@ -96,6 +96,6 @@ typing-inspection==0.4.5
 urllib3==2.8.1
 werkzeug==3.1.9
 wrapt==2.5.2
-xgboost==3.4.1
+xgboost==3.5.0
 zope-event==6.2
 zope-interface==8.7
