@@ -41,14 +41,18 @@ RUN apk add --no-cache 'ca-certificates-bundle>=20260909-r3' 'uv>=0.13.4' \
     "py${PYTHON_VERSION}-pip>=26.2.2" 'py3-pip-wheel>=26.2.2' openssh-server \
     && rm -f /etc/ssh/ssh_host_*
 
-# glibc-2.44 >= 2.44-r25 (CVE-2026-100290, CVE-2026-115819), libexpat1 >= 2.11.0-r0
+# glibc-2.44 and its ld-linux, libcrypt1, dev, iconv-common and locale-posix subpackages >= 2.44-r34
+# (CVE-2026-100290, CVE-2026-115819, CVE-2026-136270, CVE-2026-146838), libexpat1 >= 2.11.0-r0
 # (CVE-2026-124317, CVE-2026-128241), openssl-4.0 >= 4.0.4-r0 (CVE-2026-121481,
 # CVE-2026-107494, CVE-2026-107493, CVE-2026-95691 and 9 more) and git >= 2.56.1
 # (CVE-2026-105437, CVE-2026-111760, CVE-2026-113408, CVE-2026-114466, CVE-2026-114467,
 # CVE-2026-114469) come from the base image. A floor on an installed package makes apk upgrade it, and fails the build if the
 # mirror has no such build yet.
 # hadolint ignore=DL3018,DL3059
-RUN apk add --no-cache rust 'glibc-2.44>=2.44-r25' 'libexpat1>=2.11.0-r0' 'git>=2.56.1' \
+RUN apk add --no-cache rust 'glibc-2.44>=2.44-r34' 'ld-linux-2.44>=2.44-r34' \
+    'libcrypt1-2.44>=2.44-r34' 'glibc-2.44-dev>=2.44-r34' 'glibc-2.44-iconv-common>=2.44-r34' \
+    'glibc-2.44-locale-posix>=2.44-r34' \
+    'libexpat1>=2.11.0-r0' 'git>=2.56.1' \
     'openssl-4.0-libcrypto>=4.0.4-r0' 'openssl-4.0-libssl>=4.0.4-r0'
 
 # linux-pam (an openssh-server dependency) installs unix_chkpwd setgid-shadow so PAM
