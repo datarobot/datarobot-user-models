@@ -19,7 +19,7 @@ click==8.5.0
 cryptography==50.0.2
 datarobot==3.20.0
 datarobot-drum==1.18.1
-datarobot-mlops==11.2.62
+datarobot-mlops==11.15.4
 datarobot-storage==2.2.0
 docker==7.2.0
 filechunkio==1.8
@@ -56,7 +56,7 @@ opentelemetry-proto==1.45.2
 opentelemetry-sdk==1.45.2
 opentelemetry-semantic-conventions==0.66b2
 opentelemetry-util-http==0.66b2
-orjson==3.13.0
+meteorjson==3.13.0
 packaging==26.3
 pandas==3.1.0
 pillow==13.0.0
