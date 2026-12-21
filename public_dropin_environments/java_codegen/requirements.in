@@ -2,6 +2,9 @@ datarobot-drum[java]
 pandas
 numpy
 urllib3>=2.7.0
+# datarobot-drum 1.18.2 imports six without declaring it, and python-dateutil 4.0.0 no longer pulls it in.
+# Drop once drum 1.18.3 (#2672) is on PyPI.
+six
 --no-binary cryptography
 # Built from source so the image's FreeType and the system Brotli 1.2.1 are used instead of
 # the libbrotlidec 1.2.0 bundled in the PyPI wheel (CVE-2026-111497).

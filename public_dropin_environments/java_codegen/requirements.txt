@@ -78,6 +78,7 @@ requests==2.34.2
 requests-toolbelt==1.0.0
 s3transfer==0.19.4
 scipy==1.18.1
+six==1.17.0
 strenum==0.5.0
 strictyaml==1.7.3
 termcolor==3.4.0

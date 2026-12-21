@@ -1,5 +1,6 @@
 datarobot-drum
-scikit-learn
+# 1.10 removes LogisticRegression(penalty=...) and cannot unpickle models saved with 1.9.
+scikit-learn<1.10
 scipy
 numpy
 pandas<3.0.0
