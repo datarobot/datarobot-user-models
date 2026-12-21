@@ -92,7 +92,7 @@ pydantic==2.14.4
 pydantic-core==2.50.5
 pygments==2.21.0
 pyjwt==2.15.1
-python-dateutil==4.0.0
+python-dateutil==2.9.0.post0
 pytz==2026.6
 pyyaml==6.0.5
 requests==2.34.2
@@ -115,7 +115,6 @@ threadpoolctl==3.8.0
 trafaret==2.1.1
 typing-extensions==4.16.0
 typing-inspection==0.4.5
-tzdata==2026.6
 urllib3==2.8.1
 werkzeug==3.1.9
 wheel==0.48.0

@@ -75,7 +75,7 @@ pycparser==3.12
 pydantic==2.14.4
 pydantic-core==2.50.5
 pyjwt==2.15.1
-python-dateutil==4.0.0
+python-dateutil==2.9.0.post0
 pytz==2026.6
 pyyaml==6.0.5
 requests==2.34.2
