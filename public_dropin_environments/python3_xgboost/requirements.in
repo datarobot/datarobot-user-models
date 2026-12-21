@@ -1,5 +1,5 @@
 datarobot-drum
-xgboost
+xgboost<3.5  # patch rebuild: stay on the 3.4 line
 pandas
 scikit-learn
 urllib3>=2.7.0
