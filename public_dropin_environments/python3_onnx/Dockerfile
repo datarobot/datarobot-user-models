@@ -119,6 +119,11 @@ COPY ./fips /etc/datarobot-fips/
 # Both system python and venv python should look at both venv and system site
 # packages.
 ENV PYTHONPATH=/etc/datarobot-fips:/opt/venv/lib/python${PYTHON_VERSION}/site-packages:/usr/lib/python${PYTHON_VERSION}/site-packages
+# meteorjson[orjson] registers `import orjson` with a .pth file in the venv's site-packages.
+# /usr/bin/python reaches the venv only through PYTHONPATH, where .pth files are not processed,
+# so register it in the system site-packages too, and check that both interpreters import it.
+RUN ${VIRTUAL_ENV}/bin/python -B -c "import shutil; shutil.copy('${VIRTUAL_ENV}/lib/python${PYTHON_VERSION}/site-packages/meteorjson_orjson_startup.pth', '/usr/lib/python${PYTHON_VERSION}/site-packages/')" && \
+    for p in ${VIRTUAL_ENV}/bin/python /usr/bin/python; do $p -B -c "import orjson; orjson.dumps({})" || exit 1; done
 
 # Gunicorn configuration
 ENV MLOPS_RUNTIME_PARAM_DRUM_SERVER_TYPE='{"type": "string", "payload": "gunicorn"}'
