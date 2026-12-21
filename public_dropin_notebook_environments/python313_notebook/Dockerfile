@@ -230,8 +230,8 @@ RUN echo "[Install DR CLI plugins] ${CACHE_BUSTER}" \
 # codespace does not download it. The datarobot-agent-application tool check wants it installed too.
 # a+rX: pulumi creates PULUMI_HOME owner-only, and a FLEET-8918 session at another uid reads the
 # plugin from here (see start_server.sh).
-ARG PULUMI_DATAROBOT_VERSION=0.14.5
-ARG PULUMI_DATAROBOT_SHA256=3fbbd2552c5a7ae12f149627559aa13d822f3bcf36e9e734b197cf3e356961d1
+ARG PULUMI_DATAROBOT_VERSION=0.14.7
+ARG PULUMI_DATAROBOT_SHA256=1659243c62515d831c3ddfdefadfd9bcede7473405722b6d5aff6697441dc253
 ENV PULUMI_HOME=/home/notebooks/.pulumi
 RUN curl -fsSLo /tmp/pulumi-datarobot.tar.gz "https://github.com/datarobot-community/pulumi-datarobot/releases/download/v${PULUMI_DATAROBOT_VERSION}/pulumi-resource-datarobot-v${PULUMI_DATAROBOT_VERSION}-linux-amd64.tar.gz" \
     && echo "${PULUMI_DATAROBOT_SHA256}  /tmp/pulumi-datarobot.tar.gz" | sha256sum -c - \
