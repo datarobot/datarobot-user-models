@@ -8,7 +8,6 @@ import json
 import logging
 import os
 import re
-import six
 import trafaret as t
 
 from pathlib import Path
@@ -301,7 +300,7 @@ def validate_model_metadata_hyperparameter(hyper_params: List) -> None:
     def _validate_multi_parameter(multi_params: Dict):
         param_name = multi_params["name"]
         multi_params = multi_params["values"]
-        for param_type, param in six.iteritems(multi_params):
+        for param_type, param in multi_params.items():
             if param_type in {"int", "float"}:
                 _param = dict(
                     {"name": "{}__{}".format(param_name, param_type), "type": param_type}, **param
