@@ -46,7 +46,7 @@ RUN ${VIRTUAL_ENV}/bin/python -Bc "import ctypes, os, PIL; from PIL import featu
 # Wolfi epoch for 11.0.30 GA is typically r6; override at build if your mirror uses a different release suffix.
 # RAPTOR-19452: 11.0.32-r0 -> 11.0.32.1-r0 (JAVA_VERSION 11.0.32.1, 2026-08-18).
 # INF-2248: 11.0.32.1-r6 -> 11.0.33.1-r0 (CVE-2026-91415 and the other openjdk CVEs fixed in 11.0.33).
-ARG OPENJDK11_APK_VERSION=11.0.33.1-r0
+ARG OPENJDK11_APK_VERSION=11.0.33.1-r1
 # java-cacerts is pinned so a lagging mirror can't ship the compromised eMudhra roots (PRDSEC-2816).
 RUN apk add --no-cache openjdk-11=${OPENJDK11_APK_VERSION} 'java-cacerts>=20260909-r3'
 
