@@ -24,6 +24,10 @@
 version: 2
 updates:
   - package-ecosystem: "pip"
+    cooldown:
+      default-days: 7
+      exclude:
+        - "pulumi-datarobot"
     # python313_notebook is the only environment that pins pulumi-datarobot.
     # Dependabot's pip fetcher picks up every *.txt / *.in file in this
     # directory that parses as a requirements file, which here means both
