@@ -26,6 +26,7 @@ updates:
   - package-ecosystem: "pip"
     cooldown:
       default-days: 7
+      semver-patch-days: 3
       exclude:
         - "pulumi-datarobot"
     # python313_notebook is the only environment that pins pulumi-datarobot.
