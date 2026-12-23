@@ -24,6 +24,7 @@ agentic_playground = [
 ]
 
 [tool.uv]
+exclude-newer = "7 days"
 # The env directory is a docker context, not an installable package.
 package = false
 environments = [

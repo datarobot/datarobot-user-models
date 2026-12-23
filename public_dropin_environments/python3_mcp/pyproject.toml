@@ -20,6 +20,7 @@ dependencies = [
 type = "mcp"
 
 [tool.uv]
+exclude-newer = "7 days"
 # Required by exclude-dependencies below. An older uv rejects that key, which fails
 # parsing of this whole table and silently takes required-version down with it -- so the
 # image build asserts the uv version as well. Keep both.
