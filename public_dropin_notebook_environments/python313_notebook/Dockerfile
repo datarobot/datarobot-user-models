@@ -57,7 +57,7 @@ USER root
 RUN echo "[Python${PYTHON_VERSION}] ${CACHE_BUSTER}" && \
   apk update && apk add --no-cache gcc libgc++ libstdc++ glibc-dev libffi-dev graphviz \
   openblas git openssh-server busybox coreutils gzip zip unzip wget curl jq tmux \
-  openjdk-11 vim nano procps tzdata poppler-utils nodejs npm \
+  openjdk-11 vim nano procps tzdata poppler-utils nodejs "npm>=12.2.3-r6" \
   "pulumi>=3.256.0-r3" pulumi-language-python pulumi-language-yaml pulumi-language-go pulumi-language-nodejs \
   gh uv "task>=3.53.1-r4" bash-completion xdg-utils \
   libcrypto3 "libexpat1>=2.11.0-r0" \
